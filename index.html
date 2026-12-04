@@ -1646,6 +1646,16 @@ body.dark-mode .financial-table tfoot th{background:#31495d!important;color:#fff
      <button class="btn gold" type="button" id="gdrive-sync-btn" onclick="syncGoogleDriveProofs()" disabled>Sinkronkan Bukti</button>
      <button class="btn secondary" type="button" id="gdrive-backup-btn" onclick="uploadBackupToDrive()" disabled>Upload Backup JSON</button>
     </div>
+    <div class="panel" style="margin-top:14px;padding:14px;background:var(--surface-soft,rgba(120,140,160,.08))">
+     <h4 style="margin:0 0 8px">Folder Utama Google Drive</h4>
+     <p style="color:var(--muted);font-size:13px;margin:0 0 10px">Tentukan nama satu folder utama. Website akan menggunakan atau membuat folder ini, lalu menyimpan bukti SPP, bukti kas, dan backup di dalam subfoldernya.</p>
+     <div class="toolbar" style="align-items:center;gap:8px">
+      <input id="gdrive-main-folder-name" type="text" value="BACKUP RQ AL-KHANSA" maxlength="80" placeholder="Contoh: BACKUP RQ AL-KHANSA" style="flex:1;min-width:220px">
+      <button class="btn secondary" type="button" id="gdrive-save-folder-btn" onclick="saveGoogleDriveMainFolderSetting()">Simpan Folder Utama</button>
+     </div>
+     <div id="gdrive-main-folder-label" style="font-size:12px;color:var(--muted);margin-top:8px">Folder utama: BACKUP RQ AL-KHANSA (bawaan)</div>
+     <div style="font-size:12px;color:var(--muted);margin-top:8px">Struktur folder: Folder Utama → Bukti Pembayaran SPP, Bukti Transaksi Kas, Backup Data Website.</div>
+    </div>
     <div id="gdrive-sync-message" class="notice" role="status" style="margin-top:12px">Belum terhubung. Tekan Hubungkan Google Drive, lalu izinkan akses.</div>
     <p style="font-size:12px;color:var(--muted)">Sinkronisasi mengunggah bukti transfer SPP dan bukti transaksi kas yang tersimpan sebagai gambar. File yang sudah berhasil diunggah ditandai agar tidak diunggah berulang. Sinkronisasi berjalan saat website terbuka dan perangkat terhubung internet.</p>
    </div>
@@ -3430,6 +3440,11 @@ const GOOGLE_OAUTH_CLIENT_ID='770869049768-vlr11vuq86lj9uinr0k3v3h8ru3097b8.apps
 const GOOGLE_DRIVE_SCOPE='https://www.googleapis.com/auth/drive.file';
 let googleDriveTokenClient=null,googleDriveAccessToken='',googleDriveAccount='';
 const GDRIVE_FOLDER_CACHE={};
+const GDRIVE_MAIN_FOLDER_KEY='rqalkhansa_gdrive_main_folder_name_v1';
+function getGoogleDriveMainFolderName(){return (localStorage.getItem(GDRIVE_MAIN_FOLDER_KEY)||'BACKUP RQ AL-KHANSA').trim()||'BACKUP RQ AL-KHANSA';}
+function renderGoogleDriveMainFolderSetting(){const input=document.getElementById('gdrive-main-folder-name'),label=document.getElementById('gdrive-main-folder-label');const name=getGoogleDriveMainFolderName();if(input&&document.activeElement!==input)input.value=name;if(label)label.textContent='Folder utama: '+name;}
+function saveGoogleDriveMainFolderSetting(){const input=document.getElementById('gdrive-main-folder-name');const name=String(input?.value||'').trim();if(!name){gdriveStatus('Masukkan nama folder utama terlebih dahulu.',true);return;}localStorage.setItem(GDRIVE_MAIN_FOLDER_KEY,name);Object.keys(GDRIVE_FOLDER_CACHE).forEach(k=>delete GDRIVE_FOLDER_CACHE[k]);renderGoogleDriveMainFolderSetting();gdriveStatus('Nama folder utama disimpan: '+name+'. Folder akan digunakan saat unggahan berikutnya.');}
+async function gdriveGetMainFolder(){return gdriveFindOrCreateFolder(getGoogleDriveMainFolderName());}
 function gdriveStatus(message,isError=false){const el=document.getElementById('gdrive-sync-message');if(el){el.textContent=message;el.style.background=isError?'#fff0f0':'#eef8f5';el.style.color=isError?'#a83232':'#176e65';el.style.borderColor=isError?'#efcaca':'#c8e7dc';}}
 function updateGoogleDriveUI(){
  const connected=!!googleDriveAccessToken;
@@ -3490,7 +3505,9 @@ async function syncGoogleDriveProofs(){
   for(const task of tasks){
    try{
     const {year,month}=gdriveDateParts(task.date,task.period);
-    const root=await gdriveFindOrCreateFolder(task.kind);const yearFolder=await gdriveFindOrCreateFolder(year,root);const monthFolder=await gdriveFindOrCreateFolder(month,yearFolder);
+    const mainFolder=await gdriveGetMainFolder();
+    const proofFolderName=task.kind==='BUKTI TRANSFER SPP'?'Bukti Pembayaran SPP':'Bukti Transaksi Kas';
+    const root=await gdriveFindOrCreateFolder(proofFolderName,mainFolder);const yearFolder=await gdriveFindOrCreateFolder(year,root);const monthFolder=await gdriveFindOrCreateFolder(month,yearFolder);
     const blob=gdriveDataUriToBlob(task.proof);const ext=blob.type.includes('png')?'png':blob.type.includes('webp')?'webp':blob.type.includes('pdf')?'pdf':'jpg';
     const fileName=`${gdriveSafeName(task.student)}_${String(task.date||'').replace(/[^0-9-]/g,'')||'tanpa-tanggal'}_${gdriveSafeName(task.proofName)}.${ext}`;
     const uploaded=await gdriveUploadBlob(blob,fileName,monthFolder);task.record.driveFileId=uploaded.id;task.record.driveUploadedAt=new Date().toISOString();done++;
@@ -3505,14 +3522,14 @@ async function uploadBackupToDrive(){
  if(!googleDriveAccessToken){gdriveStatus('Hubungkan Google Drive terlebih dahulu.',true);return;}
  const button=document.getElementById('gdrive-backup-btn');if(button)button.disabled=true;
  try{
-  const folder=await gdriveFindOrCreateFolder('BACKUP WEBSITE RQ AL-KHANSA');
+  const mainFolder=await gdriveGetMainFolder();const folder=await gdriveFindOrCreateFolder('Backup Data Website',mainFolder);
   const stamp=new Date().toISOString().replace(/[:.]/g,'-');const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});
   const result=await gdriveUploadBlob(blob,`BACKUP_RQ_ALKHANSA_${stamp}.json`,folder);
   const status=document.getElementById('gdrive-sync-status');if(status)status.textContent='Backup JSON berhasil diunggah';
   gdriveStatus('Backup JSON berhasil diunggah ke Google Drive: '+result.name);
  }catch(e){gdriveStatus('Upload backup gagal: '+e.message,true);}finally{if(button)button.disabled=!googleDriveAccessToken;}
 }
-updateGoogleDriveUI();
+updateGoogleDriveUI();renderGoogleDriveMainFolderSetting();
 
 ['p-amount','cash-amount','cash-opening'].forEach(attachMoneyInput);updateAmountWords('p-amount');updateAmountWords('cash-amount');
 document.getElementById('cash-description')?.addEventListener('input',syncCashClearButtons);document.getElementById('cash-description')?.addEventListener('change',syncCashClearButtons);syncCashClearButtons();
