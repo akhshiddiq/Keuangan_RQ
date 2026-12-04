@@ -1350,7 +1350,15 @@ body.dark-mode .financial-table tfoot th{background:#31495d!important;color:#fff
 .rq-clear-btn:hover{background:rgba(214,69,69,.12);border-color:#d64545}
 body.dark-mode .rq-clear-btn{background:#263747;color:#ff9b9b;border-color:#52677c}
 </style>
-</head>
+<style>
+.paid-students-section{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.paid-students-section h5{margin:0 0 7px;font-size:13px;color:#15803d;font-weight:800}
+.paid-students-section ol{margin:0;padding-left:22px;line-height:1.7}
+.paid-students-section li{margin:2px 0}
+.paid-students-section small{color:var(--muted);font-size:11px}
+.paid-none{margin:0;color:var(--muted);font-size:12px}
+body.dark-mode .paid-students-section h5{color:#86efac}
+</style></head>
 <body>
 <div class="app">
 <aside class="sidebar">
@@ -3044,7 +3052,7 @@ function getFinancialRecapData(){
   const transfer=list.filter(t=>String(t.method||'Cash').toLowerCase()==='transfer').reduce((n,t)=>n+Number(t.amount||0),0);
   const paidStudents=studentPayments.filter(x=>x.isPaid);
   const unpaidStudents=studentPayments.filter(x=>!x.isPaid);
-  return {clas,cash,transfer,total:cash+transfer,count:list.length,studentCount:students.length,paidCount:paidStudents.length,unpaidCount:unpaidStudents.length,unpaidStudents};
+  return {clas,cash,transfer,total:cash+transfer,count:list.length,studentCount:students.length,paidCount:paidStudents.length,unpaidCount:unpaidStudents.length,paidStudents,unpaidStudents};
  });
  const unknown=spp.filter(t=>!(db.students||[]).some(s=>s.id===t.studentId));
  if(unknown.length){
@@ -3072,7 +3080,7 @@ function renderFinancialRecap(){
  const sumCash=d.classRows.reduce((n,x)=>n+x.cash,0),sumTransfer=d.classRows.reduce((n,x)=>n+x.transfer,0),sumStudents=d.classRows.reduce((n,x)=>n+x.studentCount,0),sumPaid=d.classRows.reduce((n,x)=>n+x.paidCount,0),sumUnpaid=d.classRows.reduce((n,x)=>n+x.unpaidCount,0);
  const totalPaidPct=sumStudents?(sumPaid/sumStudents*100):0,totalUnpaidPct=sumStudents?(sumUnpaid/sumStudents*100):0;
  document.getElementById('financial-class-foot').innerHTML=`<tr><th colspan="2">Total</th><th>${sumStudents}</th><th>${sumPaid} (${totalPaidPct.toFixed(1).replace(/\.0$/,'')}%)</th><th>${sumUnpaid} (${totalUnpaidPct.toFixed(1).replace(/\.0$/,'')}%)</th><th>${rupiah(sumCash+sumTransfer)}</th><th class="cash-cell" style="background-color:#166534!important;background:#166534!important;color:#ffffff!important;border-color:#14532d!important">${rupiah(sumCash)}</th><th class="transfer-cell" style="background-color:#1e40af!important;background:#1e40af!important;color:#ffffff!important;border-color:#1e3a8a!important">${rupiah(sumTransfer)}</th></tr>`;
- document.getElementById('financial-unpaid-lists').innerHTML=d.classRows.map(x=>`<div class="unpaid-class"><h4>${esc(x.clas)} — Belum bayar: ${x.unpaidCount} santri</h4>${x.unpaidCount?`<ol>${x.unpaidStudents.map(u=>`<li>${esc(u.student.name)} <small class="unpaid-fee-note">(${Number(u.student.fee||0)>0?`${Number(u.student.fee)%1000===0?`${Number(u.student.fee)/1000}rb`:rupiah(Number(u.student.fee))}/Bulan`:'Nominal SPP belum diatur'})</small>${u.paid>0?` <small>(sudah masuk ${rupiah(u.paid)}, belum lunas)</small>`:''}</li>`).join('')}</ol>`:'<p class="paid-all">Semua santri sudah melunasi.</p>'}</div>`).join('');
+ document.getElementById('financial-unpaid-lists').innerHTML=d.classRows.map(x=>`<div class="unpaid-class"><h4>${esc(x.clas)} — Belum bayar: ${x.unpaidCount} santri</h4>${x.unpaidCount?`<ol>${x.unpaidStudents.map(u=>`<li>${esc(u.student.name)} <small class="unpaid-fee-note">(${Number(u.student.fee||0)>0?`${Number(u.student.fee)%1000===0?`${Number(u.student.fee)/1000}rb`:rupiah(Number(u.student.fee))}/Bulan`:'Nominal SPP belum diatur'})</small>${u.paid>0?` <small>(sudah masuk ${rupiah(u.paid)}, belum lunas)</small>`:''}</li>`).join('')}</ol>`:'<p class="paid-all">Semua santri sudah melunasi.</p>'}<div class="paid-students-section"><h5>Sudah bayar: ${x.paidCount} santri</h5>${x.paidCount?`<ol>${(x.paidStudents||[]).map(u=>`<li>${esc(u.student.name)} <small>(${rupiah(u.paid)})</small></li>`).join('')}</ol>`:'<p class="paid-none">Belum ada santri yang melunasi.</p>'}</div></div>`).join('');
  document.getElementById('financial-fixed-total').textContent=rupiah(d.fixedTotal);
  document.getElementById('financial-variable-total').textContent=rupiah(d.variableTotal);
  document.getElementById('financial-expense-total').textContent=rupiah(d.expenseTotal);
