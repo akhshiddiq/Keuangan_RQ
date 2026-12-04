@@ -1674,6 +1674,11 @@ body.dark-mode .financial-table tfoot th{background:#31495d!important;color:#fff
     </div>
     <div id="gdrive-activity" role="status" aria-live="polite"><span id="gdrive-spinner" aria-hidden="true"></span><span id="gdrive-activity-text">Sedang memproses...</span></div>
     <div id="gdrive-progress" role="status" aria-live="polite"><div id="gdrive-progress-head"><span id="gdrive-progress-title">Proses unggah ke Google Drive</span><strong id="gdrive-progress-percent">0%</strong></div><div id="gdrive-progress-track"><div id="gdrive-progress-fill"></div></div><div id="gdrive-progress-detail">Menunggu proses dimulai...</div></div>
+    <div id="gdrive-backup-progress" role="status" aria-live="polite" style="display:none;margin:12px 0 16px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface-soft,rgba(120,140,160,.08))">
+     <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;font-size:13px;font-weight:700;margin-bottom:9px"><span id="gdrive-backup-progress-title">Proses backup JSON</span><strong id="gdrive-backup-progress-percent">0%</strong></div>
+     <div style="height:12px;background:rgba(120,140,160,.22);border-radius:99px;overflow:hidden"><div id="gdrive-backup-progress-fill" style="height:100%;width:0%;background:#477fc0;border-radius:99px;transition:width .2s ease"></div></div>
+     <div id="gdrive-backup-progress-detail" style="font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5">Menunggu proses dimulai...</div>
+    </div>
     <div class="panel" style="margin-top:14px;padding:16px;background:var(--surface-soft,rgba(120,140,160,.08))">
      <h4 style="margin:0 0 8px">Folder Utama Google Drive</h4>
      <p style="color:var(--muted);font-size:13px;margin:0 0 10px">Tentukan satu folder utama. Website akan membuat subfolder bukti SPP per kelas, bukti kas, dan backup data di dalamnya.</p>
@@ -3037,7 +3042,7 @@ function renderFinancialRecap(){
  const sumCash=d.classRows.reduce((n,x)=>n+x.cash,0),sumTransfer=d.classRows.reduce((n,x)=>n+x.transfer,0),sumStudents=d.classRows.reduce((n,x)=>n+x.studentCount,0),sumPaid=d.classRows.reduce((n,x)=>n+x.paidCount,0),sumUnpaid=d.classRows.reduce((n,x)=>n+x.unpaidCount,0);
  const totalPaidPct=sumStudents?(sumPaid/sumStudents*100):0,totalUnpaidPct=sumStudents?(sumUnpaid/sumStudents*100):0;
  document.getElementById('financial-class-foot').innerHTML=`<tr><th colspan="2">Total</th><th>${sumStudents}</th><th>${sumPaid} (${totalPaidPct.toFixed(1).replace(/\.0$/,'')}%)</th><th>${sumUnpaid} (${totalUnpaidPct.toFixed(1).replace(/\.0$/,'')}%)</th><th>${rupiah(sumCash+sumTransfer)}</th><th class="cash-cell" style="background-color:#166534!important;background:#166534!important;color:#ffffff!important;border-color:#14532d!important">${rupiah(sumCash)}</th><th class="transfer-cell" style="background-color:#1e40af!important;background:#1e40af!important;color:#ffffff!important;border-color:#1e3a8a!important">${rupiah(sumTransfer)}</th></tr>`;
- document.getElementById('financial-unpaid-lists').innerHTML=d.classRows.map(x=>`<div class="unpaid-class"><h4>${esc(x.clas)} — Belum bayar: ${x.unpaidCount} santri</h4>${x.unpaidCount?`<ol>${x.unpaidStudents.map(u=>`<li>${esc(u.student.name)}${u.paid>0?` <small>(sudah masuk ${rupiah(u.paid)}, belum lunas)</small>`:''}</li>`).join('')}</ol>`:'<p class="paid-all">Semua santri sudah melunasi.</p>'}</div>`).join('');
+ document.getElementById('financial-unpaid-lists').innerHTML=d.classRows.map(x=>`<div class="unpaid-class"><h4>${esc(x.clas)} — Belum bayar: ${x.unpaidCount} santri</h4>${x.unpaidCount?`<ol>${x.unpaidStudents.map(u=>`<li>${esc(u.student.name)} <small class="unpaid-fee-note">(${Number(u.student.fee||0)>0?`${Number(u.student.fee)%1000===0?`${Number(u.student.fee)/1000}rb`:rupiah(Number(u.student.fee))}/Bulan`:'Nominal SPP belum diatur'})</small>${u.paid>0?` <small>(sudah masuk ${rupiah(u.paid)}, belum lunas)</small>`:''}</li>`).join('')}</ol>`:'<p class="paid-all">Semua santri sudah melunasi.</p>'}</div>`).join('');
  document.getElementById('financial-fixed-total').textContent=rupiah(d.fixedTotal);
  document.getElementById('financial-variable-total').textContent=rupiah(d.variableTotal);
  document.getElementById('financial-expense-total').textContent=rupiah(d.expenseTotal);
@@ -3485,7 +3490,14 @@ function saveGoogleDriveMainFolderSetting(){const input=document.getElementById(
 async function gdriveGetMainFolder(){return gdriveFindOrCreateFolder(getGoogleDriveMainFolderName());}
 function gdriveStatus(message,isError=false){const el=document.getElementById('gdrive-sync-message');if(el){el.textContent=message;el.style.background=isError?'#fff0f0':'#eef8f5';el.style.color=isError?'#a83232':'#176e65';el.style.borderColor=isError?'#efcaca':'#c8e7dc';}}
 let gdriveResultItems=[];
-function setGoogleDriveProgress(percent,title,detail){const box=document.getElementById('gdrive-progress');if(box)box.classList.add('active');const n=Math.max(0,Math.min(100,Math.round(Number(percent)||0)));const fill=document.getElementById('gdrive-progress-fill'),pct=document.getElementById('gdrive-progress-percent'),ttl=document.getElementById('gdrive-progress-title'),det=document.getElementById('gdrive-progress-detail');if(fill)fill.style.width=n+'%';if(pct)pct.textContent=n+'%';if(ttl&&title)ttl.textContent=title;if(det&&detail)det.textContent=detail;}
+function setGoogleDriveProgress(percent,title,detail,channel='proof'){
+ const prefix=channel==='backup'?'gdrive-backup-progress':'gdrive-progress';
+ const box=document.getElementById(prefix);
+ if(box){if(channel==='backup')box.style.display='block';else box.classList.add('active');}
+ const n=Math.max(0,Math.min(100,Math.round(Number(percent)||0)));
+ const fill=document.getElementById(prefix+'-fill'),pct=document.getElementById(prefix+'-percent'),ttl=document.getElementById(prefix+'-title'),det=document.getElementById(prefix+'-detail');
+ if(fill)fill.style.width=n+'%';if(pct)pct.textContent=n+'%';if(ttl&&title)ttl.textContent=title;if(det&&detail)det.textContent=detail;
+}
 function hideGoogleDriveProgress(){const box=document.getElementById('gdrive-progress');if(box)box.classList.remove('active');}
 function showGoogleDriveResult(title,summary,items){const modal=document.getElementById('gdrive-result-modal'),heading=document.getElementById('gdrive-result-title'),sum=document.getElementById('gdrive-result-summary'),list=document.getElementById('gdrive-result-list');if(!modal||!list)return;heading.textContent=title;sum.textContent=summary;list.innerHTML='';(items||[]).forEach(item=>{const li=document.createElement('li');li.textContent=item;list.appendChild(li)});if(!(items||[]).length){const li=document.createElement('li');li.textContent='Tidak ada file baru yang diunggah.';list.appendChild(li)}modal.classList.add('open');}
 function closeGoogleDriveResult(){document.getElementById('gdrive-result-modal')?.classList.remove('open');}
@@ -3571,11 +3583,11 @@ async function uploadBackupToDrive(){
  if(!googleDriveAccessToken){gdriveStatus('Hubungkan Google Drive terlebih dahulu.',true);return;}
  const button=document.getElementById('gdrive-backup-btn');if(button)button.disabled=true;gdriveActivity(true,'Sedang menyiapkan file Backup JSON...');
  try{
-  const mainFolder=await gdriveGetMainFolder(),folder=await gdriveFindOrCreateFolder('Backup Data Website',mainFolder),stamp=new Date().toISOString().replace(/[:.]/g,'-'),blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),fileName=`BACKUP_RQ_ALKHANSA_${stamp}.json`;
-  gdriveActivity(true,'Sedang mengunggah Backup JSON ke Google Drive...');setGoogleDriveProgress(0,'Mengunggah Backup JSON','Menyiapkan file backup.');
-  const result=await gdriveUploadBlob(blob,fileName,folder,p=>setGoogleDriveProgress(p,'Mengunggah Backup JSON',`Progres unggah ${p}%`));if(!result?.id)throw new Error('Google Drive tidak mengembalikan ID file.');
-  const status=document.getElementById('gdrive-sync-status');if(status)status.textContent='Backup JSON tersimpan';gdriveStatus('Backup JSON berhasil disimpan ke Google Drive: '+result.name);setGoogleDriveProgress(100,'Backup JSON selesai','File berhasil disimpan ke folder Backup Data Website.');showGoogleDriveResult('Backup JSON berhasil diunggah','1 file berhasil disimpan ke Google Drive.',[`Berhasil: ${result.name}`]);
- }catch(e){gdriveStatus('Penyimpanan backup gagal: '+e.message,true);setGoogleDriveProgress(100,'Backup JSON gagal',e.message);showGoogleDriveResult('Backup JSON gagal',e.message,[]);}finally{gdriveActivity(false);if(button)button.disabled=!googleDriveAccessToken;}
+  const mainFolder=await gdriveGetMainFolder(),folder=await gdriveFindOrCreateFolder('Backup Data Website',mainFolder),now=new Date(),stamp=`${String(now.getDate()).padStart(2,'0')}-${String(now.getMonth()+1).padStart(2,'0')}-${now.getFullYear()}_${String(now.getHours()).padStart(2,'0')}-${String(now.getMinutes()).padStart(2,'0')}-${String(now.getSeconds()).padStart(2,'0')}`,blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),fileName=`BACKUP_KEUANGAN_RQ_ALKHANSA_${stamp}.json`;
+  gdriveActivity(true,'Sedang mengunggah Backup JSON ke Google Drive...');setGoogleDriveProgress(0,'Mengunggah Backup JSON','Menyiapkan file backup.','backup');
+  const result=await gdriveUploadBlob(blob,fileName,folder,p=>setGoogleDriveProgress(p,'Mengunggah Backup JSON',`Progres unggah ${p}%`,'backup'));if(!result?.id)throw new Error('Google Drive tidak mengembalikan ID file.');
+  const status=document.getElementById('gdrive-sync-status');if(status)status.textContent='Backup JSON tersimpan';gdriveStatus('Backup JSON berhasil disimpan ke Google Drive: '+result.name);setGoogleDriveProgress(100,'Backup JSON selesai','File berhasil disimpan ke folder Backup Data Website.','backup');showGoogleDriveResult('Backup JSON berhasil diunggah','1 file berhasil disimpan ke Google Drive.',[`Berhasil: ${result.name}`]);
+ }catch(e){gdriveStatus('Penyimpanan backup gagal: '+e.message,true);setGoogleDriveProgress(100,'Backup JSON gagal',e.message,'backup');showGoogleDriveResult('Backup JSON gagal',e.message,[]);}finally{gdriveActivity(false);if(button)button.disabled=!googleDriveAccessToken;}
 }
 updateGoogleDriveUI();renderGoogleDriveMainFolderSetting();
 
