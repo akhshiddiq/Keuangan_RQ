@@ -2248,11 +2248,11 @@ function fillStudentSelects(){
  });
 }
 function closeStudentSuggestions(input){
- const panel=input?.parentElement?.querySelector('.student-suggestions');
+ const panel=input?.closest('.payment-student-row')?.querySelector('.student-suggestions');
  if(panel)panel.classList.remove('open');
 }
 function renderStudentSuggestions(input){
- const panel=input.parentElement.querySelector('.student-suggestions');
+ const panel=input.closest('.payment-student-row')?.querySelector('.student-suggestions');
  if(!panel)return;
  const query=(input.value||'').trim().toLocaleLowerCase('id');
  if(!query){panel.innerHTML='';panel.classList.remove('open');return}
@@ -4061,7 +4061,7 @@ body.dark-mode #page-evaluasi .financial-table tfoot td:not(.cash-cell):not(.tra
  function enhance(root=document){
   const fields=root.querySelectorAll('input:not([type]),input[type="text"],input[type="search"],input[type="number"],input[type="email"],input[type="tel"],input[type="url"],textarea');
   fields.forEach(el=>{
-   if(el.dataset.rqClearReady==='1'||el.disabled||el.readOnly||el.closest('.rq-clear-wrap'))return;
+   if(el.dataset.rqClearReady==='1'||el.disabled||el.readOnly||el.closest('.rq-clear-wrap')||el.classList.contains('payment-student-select'))return;
    // Keep fields with special behavior untouched if they are hidden or inside date-only widgets.
    if(el.type==='hidden'||el.closest('.payment-date-display'))return;
    const parent=el.parentElement;if(!parent)return;
