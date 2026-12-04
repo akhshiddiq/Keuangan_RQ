@@ -1296,6 +1296,23 @@ body.dark-mode .financial-table tfoot th{background:#31495d!important;color:#fff
 @media print{.financial-recap-layout{grid-template-columns:1fr 1fr}}
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
+
+<style>
+.restore-panel{padding:20px 22px 24px}
+.restore-dropzone{min-height:190px;border:2px dashed var(--line);border-radius:14px;background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:24px;text-align:center;cursor:pointer;transition:border-color .18s,background .18s}
+.restore-dropzone:hover,.restore-dropzone:focus,.restore-dropzone.drag-over{border-color:var(--primary,#168b78);background:rgba(22,139,120,.08);outline:none}
+.restore-drop-icon{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:rgba(22,139,120,.12);color:var(--primary,#168b78);font-size:28px;font-weight:800}
+.restore-dropzone strong{font-size:15px;color:var(--text)}
+.restore-dropzone span:not(.restore-drop-icon){font-size:13px;color:var(--muted)}
+.restore-dropzone small{font-size:12px;color:var(--primary,#168b78);font-weight:700;overflow-wrap:anywhere}
+.restore-confirm-overlay{position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:18px}
+.restore-confirm-overlay[hidden]{display:none}
+.restore-confirm-card{width:min(440px,100%);background:var(--surface,#fff);color:var(--text,#17212b);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 18px 60px rgba(0,0,0,.3)}
+.restore-confirm-card h2{font-size:19px;margin:0 0 10px}
+.restore-confirm-card p{font-size:14px;line-height:1.6;color:var(--muted);overflow-wrap:anywhere}
+.restore-confirm-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+@media(max-width:600px){.restore-panel{padding:16px}.restore-dropzone{min-height:170px;padding:18px}}
+</style>
 </head>
 <body>
 <div class="app">
@@ -1716,7 +1733,14 @@ body.dark-mode .financial-table tfoot th{background:#31495d!important;color:#fff
     </div>
     <p style="font-size:12px;color:var(--muted);margin-top:12px">Catatan: website tidak mengunggah file ke Google Drive secara otomatis. Jadwal otomatis di atas hanya membuat unduhan saat website terbuka dan browser mengizinkan unduhan. Periksa folder Download dan unggah sendiri ke Drive.</p>
    </div>
-   <div class="panel"><h3>Pulihkan / Pindahkan Data</h3><p style="color:var(--muted)">Pilih file backup JSON dari perangkat lain. Data yang ada akan digantikan oleh data di file backup.</p><input type="file" id="restore-file" accept=".json,application/json"><button class="btn secondary" style="margin-top:12px" onclick="restoreData()">Pilih dan Pulihkan Backup</button><p style="font-size:12px;color:var(--muted);margin-top:10px">Sebelum memulihkan, pastikan file backup yang dipilih benar. Pemulihan menggantikan data yang saat ini ada di perangkat ini.</p></div>
+   <div class="panel restore-panel"><h3>Pulihkan / Pindahkan Data</h3><p style="color:var(--muted)">Pilih file backup JSON dari perangkat lain atau tarik file ke area di bawah. Data yang ada akan digantikan oleh data di file backup.</p>
+ <input type="file" id="restore-file" accept=".json,application/json" hidden>
+ <label for="restore-file" id="restore-dropzone" class="restore-dropzone" tabindex="0" role="button" aria-label="Pilih atau tarik file backup JSON">
+  <span class="restore-drop-icon">⇧</span><strong id="restore-drop-title">Tarik dan letakkan file backup JSON di sini</strong><span>atau klik untuk memilih file dari perangkat</span><small id="restore-file-name">Belum ada file dipilih</small>
+ </label>
+ <button class="btn secondary" type="button" id="restore-submit" style="margin-top:14px" onclick="restoreData()">Pilih dan Pulihkan Backup</button>
+ <p style="font-size:12px;color:var(--muted);margin-top:12px">Perhatian: pemulihan akan menggantikan seluruh data yang saat ini ada di perangkat ini. Pastikan file backup yang dipilih benar.</p>
+ </div>
    <div class="notice">Penting: penyimpanan offline menggunakan browser/perangkat ini. Jangan hapus data situs/browser sebelum mengunduh backup.</div>
   </section>
  </div>
@@ -3467,7 +3491,60 @@ function startBackupScheduler(){
  window.addEventListener('focus',checkScheduledBackup);
 }
 function download(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},1500)}
-function restoreData(){let f=document.getElementById('restore-file').files[0];if(!f){alert('Pilih file backup terlebih dahulu.');return}let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!Array.isArray(x.students)||!Array.isArray(x.transactions)||!Array.isArray(x.types))throw Error();if(confirm('Pulihkan backup? Data yang ada sekarang akan digantikan.')){db=x;save();alert('Backup berhasil dipulihkan.')}}catch(e){alert('File backup tidak valid atau rusak.')}};r.readAsText(f)}
+let restoreConfirmationResolver=null;
+function resolveRestoreConfirmation(accepted){
+ const modal=document.getElementById('restore-confirm-modal');
+ if(modal)modal.hidden=true;
+ if(restoreConfirmationResolver){const resolve=restoreConfirmationResolver;restoreConfirmationResolver=null;resolve(accepted);}
+}
+function askRestoreConfirmation(fileName){
+ return new Promise(resolve=>{
+  restoreConfirmationResolver=resolve;
+  const msg=document.getElementById('restore-confirm-message');
+  if(msg)msg.textContent=`File "${fileName}" akan digunakan untuk menggantikan seluruh data yang sekarang ada di perangkat ini. Pastikan Anda sudah memiliki backup data saat ini. Lanjutkan pemulihan?`;
+  const modal=document.getElementById('restore-confirm-modal');
+  if(modal)modal.hidden=false;
+ });
+}
+function setRestoreSelectedFile(file){
+ const input=document.getElementById('restore-file'),name=document.getElementById('restore-file-name'),title=document.getElementById('restore-drop-title');
+ if(!file)return;
+ if(!/\\.json$/i.test(file.name)&&file.type!=='application/json'){
+  showAppNotice('File tidak sesuai','Pilih file backup dengan format JSON.');return;
+ }
+ if(input){try{const dt=new DataTransfer();dt.items.add(file);input.files=dt.files;}catch(e){}}
+ if(name)name.textContent=file.name;
+ if(title)title.textContent='File backup siap dipulihkan';
+}
+(function initRestoreDropzone(){
+ const input=document.getElementById('restore-file'),zone=document.getElementById('restore-dropzone');
+ if(!input||!zone)return;
+ input.addEventListener('change',()=>{if(input.files&&input.files[0])setRestoreSelectedFile(input.files[0]);});
+ ['dragenter','dragover'].forEach(ev=>zone.addEventListener(ev,e=>{e.preventDefault();e.stopPropagation();zone.classList.add('drag-over');}));
+ ['dragleave','dragend'].forEach(ev=>zone.addEventListener(ev,e=>{e.preventDefault();zone.classList.remove('drag-over');}));
+ zone.addEventListener('drop',e=>{e.preventDefault();zone.classList.remove('drag-over');const file=e.dataTransfer?.files?.[0];if(file)setRestoreSelectedFile(file);});
+ zone.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();input.click();}});
+})();
+async function restoreData(){
+ const f=document.getElementById('restore-file')?.files?.[0];
+ if(!f){showAppNotice('File belum dipilih','Pilih atau tarik file backup JSON terlebih dahulu.');return;}
+ let x;
+ try{
+  const raw=await f.text();x=JSON.parse(raw);
+  if(!x||typeof x!=='object'||!Array.isArray(x.students)||!Array.isArray(x.transactions)||!Array.isArray(x.types))throw new Error('Struktur backup tidak sesuai.');
+ }catch(e){showAppNotice('Backup tidak valid','File JSON tidak dapat dibaca atau strukturnya tidak sesuai. Data saat ini tidak diubah.');return;}
+ const accepted=await askRestoreConfirmation(f.name);
+ if(!accepted)return;
+ try{
+  db=x;save();
+  const studentCount=(db.students||[]).length,transactionCount=(db.transactions||[]).length,cashCount=(db.cashTransactions||[]).length;
+  showAppNotice('Backup berhasil dipulihkan',`Data berhasil dipulihkan dari ${f.name}. Data santri: ${studentCount}. Transaksi SPP: ${transactionCount}. Transaksi kas: ${cashCount}.`);
+  const title=document.getElementById('restore-drop-title'),name=document.getElementById('restore-file-name');
+  if(title)title.textContent='Tarik dan letakkan file backup JSON di sini';
+  if(name)name.textContent='Belum ada file dipilih';
+  const input=document.getElementById('restore-file');if(input)input.value='';
+ }catch(e){showAppNotice('Pemulihan gagal','Data backup tidak berhasil disimpan pada perangkat ini. Silakan periksa ruang penyimpanan dan coba kembali.');}
+}
 
 // Integrasi Google Drive melalui Google Identity Services (OAuth 2.0).
 // Token hanya disimpan di memori halaman; tidak pernah ditulis ke database lokal.
@@ -3693,6 +3770,17 @@ function closeAppNotice(){
   <h2>Alhamdulillah Masuk</h2>
   <p>Pembayaran berhasil disimpan.</p>
   <p>Ketuk di mana saja untuk menutup.</p>
+ </div>
+</div>
+
+<div id="restore-confirm-modal" class="restore-confirm-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="restore-confirm-title">
+ <div class="restore-confirm-card">
+  <h2 id="restore-confirm-title">Konfirmasi Pemulihan Backup</h2>
+  <p id="restore-confirm-message">Data yang ada di perangkat ini akan digantikan.</p>
+  <div class="restore-confirm-actions">
+   <button type="button" class="btn secondary" onclick="resolveRestoreConfirmation(false)">Batal</button>
+   <button type="button" class="btn" onclick="resolveRestoreConfirmation(true)">Ya, Pulihkan</button>
+  </div>
  </div>
 </div>
 
