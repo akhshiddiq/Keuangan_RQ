@@ -2507,7 +2507,14 @@ async function copyWAReport(){
 
 function renderTransactions(){let q=(document.getElementById('search-trans')?.value||'').toLowerCase(),m=document.getElementById('filter-month')?.value||'',method=document.getElementById('filter-method')?.value||'';let a=db.transactions.filter(t=>studentName(t.studentId).toLowerCase().includes(q)&&(!m||t.period===m)&&(!method||t.method===method)).sort((a,b)=>b.date.localeCompare(a.date));document.getElementById('trans-table').innerHTML=a.map(t=>`<tr><td>${esc(t.date)}</td><td>${esc(studentName(t.studentId))}</td><td>${esc(periodName(t.period))}</td><td>${esc(t.type)}</td><td>${esc(t.method)}</td><td>${rupiah(t.amount)}</td><td>${t.proof?`<button class="btn small secondary" onclick="viewProof('${t.id}')">Lihat</button>`:'-'}</td><td><button class="btn small danger" onclick="deleteTransaction('${t.id}')">Hapus</button></td></tr>`).join('')||'<tr><td colspan="8" class="empty">Belum ada transaksi.</td></tr>'}
 function viewProof(id){let t=db.transactions.find(x=>x.id===id);if(!t?.proof)return;let w=window.open();if(w){if(t.proof.startsWith('data:application/pdf'))w.document.write(`<iframe src="${t.proof}" style="width:100%;height:100vh;border:0"></iframe>`);else w.document.write(`<img src="${t.proof}" style="max-width:100%;height:auto">`)}}
-function deleteTransaction(id){if(confirm('Hapus transaksi ini?')){db.transactions=db.transactions.filter(t=>t.id!==id);save()}}
+function deleteTransaction(id){
+ const t=db.transactions.find(x=>x.id===id);if(!t)return;
+ const detail=`Nama: ${studentName(t.studentId)}\nPeriode: ${periodName(t.period)}\nTanggal: ${formatPaymentDate(t.date)}\nNominal: ${rupiah(t.amount)}\nJenis: ${t.type||'-'}\n\nHapus catatan pembayaran SPP ini? Tindakan ini tidak dapat dibatalkan. Status lunas, tagihan, rekap kelas, laporan, dan total pembayaran akan dihitung ulang dari transaksi yang tersisa.`;
+ if(!confirm(detail))return;
+ db.transactions=db.transactions.filter(x=>x.id!==id);
+ save();
+ showAppNotice('Riwayat SPP dihapus','Perhitungan pembayaran dan tagihan telah diperbarui berdasarkan transaksi yang tersisa.');
+}
 function renderDues(){
  let p=document.getElementById('due-month').value||currentPeriod,cl=document.getElementById('due-class').value||'',q=(document.getElementById('due-search')?.value||'').toLowerCase();
  let all=db.students.filter(s=>s.status==='Aktif'&&(!cl||s.clas===cl)&&[s.name,s.clas,s.teacher].join(' ').toLowerCase().includes(q));
@@ -2833,7 +2840,14 @@ function confirmCashTransaction(){
  showCashSuccess(data.direction,balance);
 }
 function saveOpeningBalance(){let v=parseMoney(document.getElementById('cash-opening').value);if(v<0){alert('Saldo awal tidak boleh negatif.');return}db.cashOpening=v;save();alert('Saldo awal kas berhasil disimpan.')}
-function deleteCash(id){if(confirm('Hapus catatan uang kas ini? Saldo akan dihitung ulang.')){db.cashTransactions=db.cashTransactions.filter(t=>t.id!==id);save()}}
+function deleteCash(id){
+ const t=db.cashTransactions.find(x=>x.id===id);if(!t)return;
+ const detail=`Keterangan: ${t.description||'-'}\nTanggal: ${formatPaymentDate(t.date)}\nJenis: ${t.direction==='in'?'Uang Masuk':'Uang Keluar'}\nNominal: ${rupiah(t.amount)}\n\nHapus catatan kas ini? Tindakan ini tidak dapat dibatalkan. Saldo berjalan, total uang masuk, total uang keluar, dashboard, dan laporan kas akan dihitung ulang dari transaksi yang tersisa.`;
+ if(!confirm(detail))return;
+ db.cashTransactions=db.cashTransactions.filter(x=>x.id!==id);
+ save();
+ showAppNotice('Riwayat kas dihapus','Saldo dan seluruh rekap kas telah dihitung ulang berdasarkan transaksi yang tersisa.');
+}
 function cashProofRows(){return cashSorted().filter(t=>String(t.proof||'').startsWith('data:image/'));}
 function setupCashProofArchiveMonths(){const sel=document.getElementById('cash-proof-archive-month');if(!sel)return;const old=sel.value;const list=[...new Set(cashProofRows().map(t=>String(t.date||'').slice(0,7)).filter(x=>/^\d{4}-\d{2}$/.test(x)))].sort((a,b)=>b.localeCompare(a));sel.innerHTML='<option value="">Pilih bulan</option>'+list.map(m=>`<option value="${esc(m)}">${esc(periodName(m))}</option>`).join('');if(list.includes(old))sel.value=old;else if(list.length)sel.value=list[0];}
 function renderCashProofArchive(){const host=document.getElementById('cash-proof-archive-list');if(!host)return;const groups={};cashProofRows().forEach(t=>{const m=String(t.date||'').slice(0,7);(groups[m]||(groups[m]=[])).push(t)});const keys=Object.keys(groups).sort((a,b)=>b.localeCompare(a));host.innerHTML=keys.length?keys.map(m=>{const rows=groups[m].slice().sort((a,b)=>a.date.localeCompare(b.date));return `<details class="panel" open style="margin-top:12px"><summary style="cursor:pointer;font-weight:700;font-size:17px;padding:6px">${esc(periodName(m))} · ${rows.length} bukti</summary><div class="cash-proof-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:14px">${rows.map((t,i)=>`<article style="border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--surface)"><b>${i+1}. ${esc(t.description||'Tanpa keterangan')}</b><p style="margin:6px 0;color:var(--muted)">${esc(formatPaymentDate(t.date))} · ${t.direction==='out'?'Uang Keluar':'Uang Masuk'}</p><p style="margin:4px 0"><b>${rupiah(t.amount)}</b></p>${t.expenseType?`<p style="margin:4px 0">${esc(t.expenseType==='Tetap'?'Pengeluaran Tetap':'Pengeluaran Tidak Tetap')}</p>`:''}<img src="${t.proof}" alt="Bukti ${esc(t.description)}" style="width:100%;max-height:260px;object-fit:contain;border-radius:8px;background:var(--surface-2);margin-top:8px"></article>`).join('')}</div></details>`}).join(''):'<div class="empty">Belum ada bukti gambar pada transaksi uang kas.</div>';}
