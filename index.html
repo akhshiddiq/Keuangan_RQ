@@ -2515,7 +2515,7 @@ function waReportData(){
   .sort((a,b)=>{
    const sa=db.students.find(x=>x.id===a.studentId)||{};
    const sb=db.students.find(x=>x.id===b.studentId)||{};
-   return (sa.teacher||'Belum ditentukan').localeCompare(sb.teacher||'Belum ditentukan')
+   return (sa.teacher||'Pengajar belum ditentukan').localeCompare(sb.teacher||'Pengajar belum ditentukan')
     ||(sa.clas||'').localeCompare(sb.clas||'')
     ||studentName(a.studentId).localeCompare(studentName(b.studentId))
     ||String(a.period||'').localeCompare(String(b.period||''));
@@ -2527,76 +2527,43 @@ function waReportData(){
   (groups[teacher] ||= []).push({...t,student:st});
  });
  const numberEmoji=['1️⃣','2️⃣','3️⃣','4️⃣','5️⃣','6️⃣','7️⃣','8️⃣','9️⃣','🔟'];
- const lines=[`📋 *LAPORAN PEMBAYARAN RQ AL-KHANSA*`,`📅 *Bulan Admin Input: ${periodName(key)}*`,``,`*DAFTAR PEMBAYARAN BERDASARKAN PENGAJAR*`,` `];
+ const lines=[`📋 *LAPORAN PEMBAYARAN RQ AL-KHANSA*`,``,`📅 *Bulan: ${periodName(key)}*`,``,` `];
  Object.entries(groups).forEach(([teacher,rows])=>{
-  // Kelompokkan beberapa transaksi milik santri yang sama agar nama tidak berulang.
-  const byStudent=new Map();
-  rows.forEach(t=>{
-   const id=String(t.studentId);
-   if(!byStudent.has(id))byStudent.set(id,{id,name:studentName(t.studentId),student:t.student,transactions:[]});
-   byStudent.get(id).transactions.push(t);
-  });
-  const students=[...byStudent.values()];
-  const midpoint=Math.ceil(students.length/2);
-  const halves=[students.slice(0,midpoint),students.slice(midpoint)];
-  lines.push(`👩‍🏫 *${teacher.toUpperCase()}*`);
-  halves.forEach((half,hi)=>{
-   if(!half.length)return;
-   lines.push(`*BAGIAN ${hi+1}*`);
-   half.forEach((student,i)=>{
-    const n=numberEmoji[i]||`${i+1}.`;
-    lines.push(`${n} *${student.name}*`);
-    lines.push(`   🏫 ${student.student.clas||'-'}`);
-    student.transactions.forEach(t=>{
-     lines.push(`   • ${periodName(t.period)} — ${rupiah(t.amount)} (${t.method||'-'})`);
-    });
-   });
+  const teacherUpper=teacher.toUpperCase();
+  const cashRows=rows.filter(t=>String(t.method||'').toLowerCase().includes('cash'));
+  const transferRows=rows.filter(t=>String(t.method||'').toLowerCase().includes('transfer'));
+  const cashTotal=cashRows.reduce((n,t)=>n+Number(t.amount||0),0);
+  const transferTotal=transferRows.reduce((n,t)=>n+Number(t.amount||0),0);
+  lines.push(`*KELAS ${teacherUpper}*`);
+  rows.forEach((t,i)=>{
+   const number=numberEmoji[i]||`${i+1}.`;
+   const method=String(t.method||'').toLowerCase().includes('transfer')?'🟦 TRANSFER 🟦':'🟩 CASH 🟩';
+   lines.push(`${number} *${studentName(t.studentId)}*`);
+   lines.push(`- Kelas : ${t.student.clas||'-'}`);
+   lines.push(`- ${periodName(t.period)}`);
+   lines.push(`- Total ${rupiah(t.amount)}`);
+   lines.push(`- ${method}`);
    lines.push('');
   });
-  lines.push(`*Jumlah santri: ${students.length}*`);
-  lines.push(`Jumlah catatan: ${rows.length}`);
-  lines.push(`*Subtotal ${teacher}: ${rupiah(rows.reduce((n,t)=>n+Number(t.amount||0),0))}*`);
+  lines.push(`🟩Total Cash : ${rupiah(cashTotal)}`);
+  lines.push(`🟦Total Tf : ${rupiah(transferTotal)}`);
+  lines.push(`▶️Total Cash+TF Kelas ${teacher} = ${rupiah(cashTotal+transferTotal)}`);
+  lines.push('-');
   lines.push('');
  });
  if(!items.length)lines.push('Belum ada pembayaran yang diinput pada bulan ini.');
- lines.push(`📊 *TOTAL KESELURUHAN: ${rupiah(items.reduce((n,t)=>n+Number(t.amount||0),0))}*`,`👥 *JUMLAH CATATAN: ${items.length}*`);
- return {text:lines.join('\n'),items,key,groups};
+ const totalCash=items.filter(t=>String(t.method||'').toLowerCase().includes('cash')).reduce((n,t)=>n+Number(t.amount||0),0);
+ const totalTransfer=items.filter(t=>String(t.method||'').toLowerCase().includes('transfer')).reduce((n,t)=>n+Number(t.amount||0),0);
+ lines.push(`*TOTAL KESELURUHAN: ${rupiah(totalCash+totalTransfer)}*`);
+ return {text:lines.join('\n'),items,key,groups,totalCash,totalTransfer};
 }
 function renderWAReport(){
- const {items,key,groups}=waReportData();
+ const {items,key,text}=waReportData();
  const preview=document.getElementById('wa-report-preview');
- let parts=[`<div class="wa-report-head">📋 LAPORAN PEMBAYARAN RQ AL-KHANSA</div>`,
-  `<div class="wa-report-period">📅 Bulan Admin Input: ${esc(periodName(key))}</div>`];
- if(!items.length)parts.push('<div class="wa-empty">Belum ada pembayaran yang diinput pada bulan ini.</div>');
- Object.entries(groups).forEach(([teacher,rows])=>{
-  const byStudent=new Map();
-  rows.forEach(t=>{
-   const id=String(t.studentId);
-   if(!byStudent.has(id))byStudent.set(id,{id,name:studentName(t.studentId),student:t.student,transactions:[]});
-   byStudent.get(id).transactions.push(t);
-  });
-  const students=[...byStudent.values()];
-  const midpoint=Math.ceil(students.length/2);
-  const halves=[students.slice(0,midpoint),students.slice(midpoint)];
-  parts.push(`<section class="wa-teacher-card">
-   <div class="wa-teacher-title">👩‍🏫 ${esc(teacher)}</div>
-   <div class="wa-halves">`);
-  halves.forEach((half,hi)=>{
-   parts.push(`<div class="wa-half"><div class="wa-half-title">BAGIAN ${hi+1}</div>`);
-   half.forEach((student,i)=>{
-    parts.push(`<div class="wa-student">
-     <div class="wa-student-name">${i+1}. ${esc(student.name)}</div>
-     <div class="wa-student-class">${esc(student.student.clas||'-')}</div>
-     ${student.transactions.map(t=>`<div class="wa-transaction">${esc(periodName(t.period))} · <b>${esc(rupiah(t.amount))}</b> · ${esc(t.method||'-')}</div>`).join('')}
-    </div>`);
-   });
-   if(!half.length)parts.push('<div class="wa-empty">Belum ada santri.</div>');
-   parts.push('</div>');
-  });
-  parts.push(`</div><div class="wa-teacher-summary"><b>${students.length} santri</b> · ${rows.length} catatan<br>Subtotal: <b>${esc(rupiah(rows.reduce((n,t)=>n+Number(t.amount||0),0)))}</b></div></section>`);
- });
- parts.push(`<div class="wa-grand-total">📊 Total Keseluruhan: ${esc(rupiah(items.reduce((n,t)=>n+Number(t.amount||0),0)))}<br>👥 Jumlah Catatan: ${items.length}</div>`);
- preview.innerHTML=parts.join('');
+ preview.textContent=text;
+ preview.style.whiteSpace='pre-wrap';
+ preview.style.lineHeight='1.8';
+ preview.style.fontSize='14px';
  document.getElementById('wa-report-total').textContent=rupiah(items.reduce((n,t)=>n+Number(t.amount||0),0));
  document.getElementById('wa-report-count').textContent=items.length;
 }
