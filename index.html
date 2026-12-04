@@ -1313,6 +1313,43 @@ body.dark-mode .financial-table tfoot th{background:#31495d!important;color:#fff
 .restore-confirm-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
 @media(max-width:600px){.restore-panel{padding:16px}.restore-dropzone{min-height:170px;padding:18px}}
 </style>
+
+<style>
+/* Tombol utama simpan pembayaran dibuat lebih besar dan mudah ditekan. */
+.save-payment-primary{
+ min-height:54px!important;
+ min-width:190px;
+ padding:15px 28px!important;
+ font-size:16px!important;
+ font-weight:800!important;
+ border-radius:12px!important;
+ letter-spacing:.15px;
+ box-shadow:0 5px 14px rgba(21,151,131,.22);
+}
+.save-payment-primary:hover{filter:brightness(1.06);transform:translateY(-1px)}
+.save-payment-primary:active{transform:translateY(0)}
+@media(max-width:600px){
+ .save-payment-primary{width:100%;min-height:58px!important;font-size:17px!important}
+}
+</style>
+
+<style>
+/* Perbesar keterbacaan pada formulir pembayaran dan data santri. */
+#page-pembayaran .field>label,#student-form-panel .field>label{font-size:14px!important;font-weight:800!important;line-height:1.45}
+#page-pembayaran input:not([type=file]),#page-pembayaran select,#page-pembayaran textarea,
+#student-form-panel input:not([type=file]),#student-form-panel select,#student-form-panel textarea{
+ font-size:16px!important;min-height:46px
+}
+#student-form-panel .quick-amount{font-size:14px;padding:10px 15px}
+#student-table td:nth-child(5){font-size:15px!important;font-weight:800!important;white-space:nowrap}
+#student-table th:nth-child(5){font-size:14px!important;font-weight:800!important}
+#page-input-pembayaran .field small,#student-form-panel .field small{font-size:12px;line-height:1.5}
+.rq-clear-wrap{display:flex!important;align-items:stretch;gap:5px;width:100%;min-width:0}
+.rq-clear-wrap>input,.rq-clear-wrap>textarea{flex:1 1 auto!important;min-width:0!important;width:1%!important}
+.rq-clear-btn{flex:0 0 38px;width:38px;min-width:38px;border:1px solid var(--line,#64748b);border-radius:9px;background:var(--surface,#fff);color:#d64545;font-size:22px;line-height:1;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.rq-clear-btn:hover{background:rgba(214,69,69,.12);border-color:#d64545}
+body.dark-mode .rq-clear-btn{background:#263747;color:#ff9b9b;border-color:#52677c}
+</style>
 </head>
 <body>
 <div class="app">
@@ -1447,7 +1484,7 @@ body.dark-mode .financial-table tfoot th{background:#31495d!important;color:#fff
     <div class="field"><label>Jenis Pemasukan</label><select id="p-type"></select><small style="color:#718092">Pilih Buku, Donasi, atau jenis yang tersedia. Untuk jenis baru, pilih opsi tulis manual.</small></div>
     <div class="field full"><label>Catatan</label><textarea id="p-note" rows="2" placeholder="Catatan tambahan (opsional)"></textarea></div>
     <div class="field full"><label>Bukti Pembayaran (opsional)</label><input id="p-proof" type="file" accept="image/*,.pdf"><small style="color:#718092">Bukti disimpan sebagai bagian dari data transaksi. Gunakan gambar berukuran kecil agar penyimpanan browser tidak cepat penuh.</small></div>
-   </div><div class="toolbar" style="margin-top:17px"><button class="btn" type="submit">Simpan Pembayaran</button><button class="btn secondary" type="reset">Kosongkan</button></div></form></div>
+   </div><div class="toolbar" style="margin-top:17px"><button class="btn save-payment-primary" type="submit">Simpan Pembayaran</button><button class="btn secondary" type="reset">Kosongkan</button></div></form></div>
   </section>
 
   <section class="page" id="page-riwayat">
@@ -1993,6 +2030,8 @@ body.dark-mode #page-evaluasi table.financial-table tbody tr:nth-child(odd) > td
   .quick-action-stack .quick-recap-nav {font-size:12px !important; padding:9px 9px !important;}
 }
 </style>
+
+
 
 </body></html>`);w.document.close();}
 
@@ -4050,3 +4089,27 @@ body.dark-mode #page-evaluasi .financial-table tfoot td:not(.cash-cell):not(.tra
   color:#ffffff !important;
 }
 </style>
+<script>
+(function initQuickClearFields(){
+ function enhance(root=document){
+  const fields=root.querySelectorAll('input:not([type]),input[type="text"],input[type="search"],input[type="number"],input[type="email"],input[type="tel"],input[type="url"],textarea');
+  fields.forEach(el=>{
+   if(el.dataset.rqClearReady==='1'||el.disabled||el.readOnly||el.closest('.rq-clear-wrap'))return;
+   // Keep fields with special behavior untouched if they are hidden or inside date-only widgets.
+   if(el.type==='hidden'||el.closest('.payment-date-display'))return;
+   const parent=el.parentElement;if(!parent)return;
+   const wrap=document.createElement('span');wrap.className='rq-clear-wrap';
+   parent.insertBefore(wrap,el);wrap.appendChild(el);
+   const btn=document.createElement('button');btn.type='button';btn.className='rq-clear-btn';btn.textContent='×';
+   btn.title='Hapus isi kolom';btn.setAttribute('aria-label','Hapus isi kolom');
+   btn.addEventListener('click',()=>{
+    el.value='';el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));el.focus();
+   });
+   wrap.appendChild(btn);el.dataset.rqClearReady='1';
+  });
+ }
+ enhance();
+ const observer=new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1){if(n.matches?.('input,textarea'))enhance(n.parentElement||document);else enhance(n);}})));
+ observer.observe(document.body,{childList:true,subtree:true});
+})();
+</script>
