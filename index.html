@@ -1629,11 +1629,11 @@ body.dark-mode .financial-table tfoot th{background:#31495d!important;color:#fff
   <section class="page" id="page-backup">
    <div class="heading"><div><h1>Backup & Pemulihan Data</h1><p>Pindahkan data antar perangkat atau simpan salinan cadangan. Simpan file backup secara berkala.</p></div></div>
    <div class="panel backup-schedule-panel">
-    <h3>Backup Otomatis Terjadwal</h3>
-    <p style="color:var(--muted)">Sistem akan mengunduh seluruh data aplikasi secara otomatis pada pukul 09.00, 15.00, dan 21.00 WIB selama website terbuka.</p>
+    <h3>Pengingat Jadwal Backup</h3>
+    <p style="color:var(--muted)">Jadwal pengingat tersedia pukul 09.00, 15.00, dan 21.00 WIB. Saat waktunya tiba, website hanya memberi pengingat. Backup tidak dibuat atau diunggah otomatis; Anda harus menekan tombol secara manual.</p>
     <div class="backup-countdown-wrap"><div class="backup-countdown-label">Backup berikutnya dalam</div><div id="backup-countdown" class="backup-countdown">--:--:--</div><div id="backup-next-label" class="backup-next-label">Menyiapkan jadwal...</div></div>
     <div class="backup-status-grid"><div><span>Backup terakhir</span><strong id="backup-last-time">Belum ada</strong></div><div><span>Nomor berikutnya</span><strong id="backup-next-number">0001</strong></div><div><span>Jadwal WIB</span><strong>09.00 · 15.00 · 21.00</strong></div></div>
-    <div id="backup-status-message" class="backup-status-message" role="status">Backup otomatis aktif saat halaman ini terbuka.</div>
+    <div id="backup-status-message" class="backup-status-message" role="status">Pengingat jadwal aktif. Backup hanya dilakukan setelah Anda menekan tombol.</div>
     <button class="btn" onclick="backupData()">Unduh Backup Sekarang</button>
    </div>
    <div class="panel" id="google-drive-sync-panel">
@@ -3352,11 +3352,11 @@ function createBackup(isAutomatic=false,scheduledEpoch=null){
  storage.setItem(BACKUP_SEQ_KEY,String(number));
  const p=jakartaParts(stamp),dateText=`${String(p.date).padStart(2,'0')}-${String(p.month+1).padStart(2,'0')}-${p.year}`;
  const timeText=`${String(p.hour).padStart(2,'0')}.${String(p.minute).padStart(2,'0')} WIB`;
- const info={number,filename,epoch:Date.now(),label:`${dateText} · ${timeText}`,automatic:!!isAutomatic};
+ const info={number,filename,epoch:Date.now(),label:`${dateText} · ${timeText}`,automatic:false};
  storage.setItem(BACKUP_LAST_KEY,JSON.stringify(info));
  updateBackupStatus();
  const status=document.getElementById('backup-status-message');
- if(status)status.textContent=(isAutomatic?'Backup otomatis berhasil dibuat: ':'Backup berhasil diunduh: ')+filename;
+ if(status)status.textContent='Backup berhasil diunduh secara manual: '+filename;
  return info;
 }
 function backupData(){createBackup(false)}
@@ -3392,8 +3392,10 @@ function backupClockTick(){
 function checkScheduledBackup(){
  const due=getLatestDueBackupSlot(),last=storage.getItem(BACKUP_AUTO_SLOT_KEY)||'';
  if(due.key>last){
-  // Jika website baru dibuka setelah jadwal, buat satu backup susulan untuk kondisi data terkini.
-  const actualSlot=due.epoch;createBackup(true,actualSlot);storage.setItem(BACKUP_AUTO_SLOT_KEY,due.key);
+  // Jadwal hanya menjadi pengingat. Tidak membuat atau mengunggah backup otomatis.
+  storage.setItem(BACKUP_AUTO_SLOT_KEY,due.key);
+  const status=document.getElementById('backup-status-message');
+  if(status)status.textContent='Waktu pengingat backup telah tiba ('+due.key.replaceAll('-',' ' )+'). Silakan pilih Unduh Backup Sekarang atau Upload Backup JSON secara manual.';
  }
  backupClockTick();
 }
@@ -3626,7 +3628,7 @@ function closeAppNotice(){
  </div>
 </div>
 
-<div id="backup-sticky-widget" class="backup-sticky-widget" role="group" aria-label="Pengingat backup otomatis. Klik dua kali untuk mengubah ukuran" title="Klik dua kali untuk mengecilkan atau membesarkan widget" ondblclick="toggleBackupStickySize(event)">
+<div id="backup-sticky-widget" class="backup-sticky-widget" role="group" aria-label="Pengingat jadwal backup. Klik dua kali untuk mengubah ukuran" title="Klik dua kali untuk mengecilkan atau membesarkan widget" ondblclick="toggleBackupStickySize(event)">
  <span class="sticky-clock-icon" aria-hidden="true">⏱</span>
  <span class="sticky-copy">
   <span class="sticky-caption">BACKUP BERIKUTNYA DALAM</span>
