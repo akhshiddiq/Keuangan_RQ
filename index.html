@@ -1358,6 +1358,18 @@ body.dark-mode .rq-clear-btn{background:#263747;color:#ff9b9b;border-color:#5267
 .paid-students-section small{color:var(--muted);font-size:11px}
 .paid-none{margin:0;color:var(--muted);font-size:12px}
 body.dark-mode .paid-students-section h5{color:#86efac}
+</style><style>
+.toggle-all-menus{display:flex;align-items:center;justify-content:center;width:100%;min-height:38px;margin:8px 0 10px;padding:8px 12px;border:1px solid rgba(210,225,240,.28);border-radius:9px;background:rgba(255,255,255,.09);color:#eaf2f8;font-size:12px;font-weight:800;cursor:pointer;transition:background .15s,border-color .15s}
+.toggle-all-menus:hover{background:rgba(255,255,255,.16);border-color:rgba(210,225,240,.55)}
+@media(max-width:900px){.toggle-all-menus{min-height:42px;font-size:13px;margin:8px 0}}
+</style><style>
+.nav-section{margin:8px 0 12px}
+.nav-section[hidden]{display:none!important}
+.nav-section-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;padding:10px 12px;border:0;border-radius:9px;background:rgba(255,255,255,.07);color:#b9cad9;font-size:12px;font-weight:800;letter-spacing:1.5px;text-align:left;cursor:pointer}
+.nav-section-toggle span{font-size:15px;transition:transform .15s}
+.nav-section-toggle[aria-expanded="false"] span{transform:rotate(-90deg)}
+.nav-section-toggle[aria-expanded="false"] + div{display:none}
+.nav-section .nav{padding-top:7px}
 </style></head>
 <body>
 <div class="app">
@@ -1368,26 +1380,35 @@ body.dark-mode .paid-students-section h5{color:#86efac}
  <button type="button" class="quick-payment-nav quick-cash-nav" id="quick-cash-fixed" aria-label="Buka input uang kas"><span class="quick-payment-icon">＋</span><span>Input Kas</span></button>
  <button type="button" class="quick-payment-nav quick-recap-nav" id="quick-recap-fixed" aria-label="Buka Rekapitulasi Pembayaran dan Pengeluaran"><span class="quick-payment-icon">▤</span><span>Rekapitulasi Pembayaran &amp; Pengeluaran</span></button>
 </div>
- <div class="nav-label">MENU UTAMA</div>
- <nav class="nav">
-  <button class="active" data-page="dashboard"><span class="ico">▦</span>Dashboard</button>
-  <div class="nav-group"><button type="button" class="nav-group-toggle" aria-expanded="true"><span class="ico">＋</span>Pembayaran SPP <span class="nav-chevron">▾</span></button><div class="nav-submenu">
-   <button data-page="pembayaran">Input Pembayaran SPP</button><button data-page="riwayat">Riwayat Pembayaran SPP</button><button data-page="arsip-bukti">Arsip Bukti Transfer</button><button data-page="tagihan">Tagihan SPP</button><button data-page="spp-perkelas">Rekap SPP Per Kelas</button><button data-page="laporan">Laporan Pembayaran SPP</button><button data-page="laporan-wa">Laporan WhatsApp</button>
-  </div></div>
-  <div class="nav-group"><button type="button" class="nav-group-toggle" aria-expanded="true"><span class="ico">♙</span>Data Santri <span class="nav-chevron">▾</span></button><div class="nav-submenu">
-   <button data-page="santri">Daftar Santri</button><button data-page="kartu">Cetak Kartu SPP</button><button data-page="kartu-tahunan">Kartu Santri Pertahun</button>
-  </div></div>
-  <div class="nav-group"><button type="button" class="nav-group-toggle" aria-expanded="true"><span class="ico">▤</span>Kas Lembaga <span class="nav-chevron">▾</span></button><div class="nav-submenu">
-   <button data-page="kas">Input Kas</button><button data-page="arsip-bukti-kas">Arsip Bukti Pembelian</button><button data-page="laporan-kas">Riwayat & Laporan Kas</button>
-  </div></div>
-  <div class="nav-group"><button type="button" class="nav-group-toggle" aria-expanded="true"><span class="ico">▧</span>Evaluasi Keuangan <span class="nav-chevron">▾</span></button><div class="nav-submenu">
-   <button data-page="evaluasi-kas">Evaluasi Surplus dan Defisit</button><button data-page="rekap-keuangan">Rekapitulasi Pembayaran & Pengeluaran</button>
-  </div></div>
- </nav>
- <div class="nav-label">ADMINISTRASI</div>
- <nav class="nav"><div class="nav-group"><button type="button" class="nav-group-toggle" aria-expanded="true"><span class="ico">⚙</span>Pengaturan <span class="nav-chevron">▾</span></button><div class="nav-submenu">
-  <button data-page="pengaturan">Pengaturan Lembaga</button><button data-page="backup">Backup & Pemulihan</button>
- </div></div></nav>
+ <button type="button" id="toggle-all-menus" class="toggle-all-menus" aria-expanded="false">＋ Buka Semua Menu</button>
+ <section class="nav-section" id="main-menu-section" hidden>
+  <button type="button" class="nav-section-toggle" aria-expanded="true" aria-controls="main-menu-content">MENU UTAMA <span>▾</span></button>
+  <div id="main-menu-content">
+   <nav class="nav">
+    <button class="active" data-page="dashboard"><span class="ico">▦</span>Dashboard</button>
+    <div class="nav-group"><button type="button" class="nav-group-toggle" aria-expanded="false"><span class="ico">＋</span>Pembayaran SPP <span class="nav-chevron">▾</span></button><div class="nav-submenu collapsed">
+     <button data-page="pembayaran">Input Pembayaran SPP</button><button data-page="riwayat">Riwayat Pembayaran SPP</button><button data-page="arsip-bukti">Arsip Bukti Transfer</button><button data-page="tagihan">Tagihan SPP</button><button data-page="spp-perkelas">Rekap SPP Per Kelas</button><button data-page="laporan">Laporan Pembayaran SPP</button><button data-page="laporan-wa">Laporan WhatsApp</button>
+    </div></div>
+    <div class="nav-group"><button type="button" class="nav-group-toggle" aria-expanded="false"><span class="ico">♙</span>Data Santri <span class="nav-chevron">▾</span></button><div class="nav-submenu collapsed">
+     <button data-page="santri">Daftar Santri</button><button data-page="kartu">Cetak Kartu SPP</button><button data-page="kartu-tahunan">Kartu Santri Pertahun</button>
+    </div></div>
+    <div class="nav-group"><button type="button" class="nav-group-toggle" aria-expanded="false"><span class="ico">▤</span>Kas Lembaga <span class="nav-chevron">▾</span></button><div class="nav-submenu collapsed">
+     <button data-page="kas">Input Kas</button><button data-page="arsip-bukti-kas">Arsip Bukti Pembelian</button><button data-page="laporan-kas">Riwayat & Laporan Kas</button>
+    </div></div>
+    <div class="nav-group"><button type="button" class="nav-group-toggle" aria-expanded="false"><span class="ico">▧</span>Evaluasi Keuangan <span class="nav-chevron">▾</span></button><div class="nav-submenu collapsed">
+     <button data-page="evaluasi-kas">Evaluasi Surplus dan Defisit</button><button data-page="rekap-keuangan">Rekapitulasi Pembayaran & Pengeluaran</button>
+    </div></div>
+   </nav>
+  </div>
+ </section>
+ <section class="nav-section" id="admin-menu-section" hidden>
+  <button type="button" class="nav-section-toggle" aria-expanded="true" aria-controls="admin-menu-content">ADMINISTRASI <span>▾</span></button>
+  <div id="admin-menu-content">
+   <nav class="nav"><div class="nav-group"><button type="button" class="nav-group-toggle" aria-expanded="false"><span class="ico">⚙</span>Pengaturan <span class="nav-chevron">▾</span></button><div class="nav-submenu collapsed">
+    <button data-page="pengaturan">Pengaturan Lembaga</button><button data-page="backup">Backup & Pemulihan</button>
+   </div></div></nav>
+  </div>
+ </section>
  <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Aktifkan mode gelap"><span class="theme-icon" id="theme-toggle-icon">🌙</span><span id="theme-toggle-label">Mode Gelap</span></button>
  <div class="side-foot">Versi Offline • Data tersimpan di perangkat ini</div>
 </aside>
@@ -2046,40 +2067,54 @@ body.dark-mode #page-evaluasi table.financial-table tbody tr:nth-child(odd) > td
 function showPage(p,focusPaymentName=false){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));const target=document.getElementById('page-'+p);if(!target)return;target.classList.add('active');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));document.getElementById('page-title').textContent=(document.querySelector(`[data-page="${p}"]`)?.textContent||p).trim();if(p==='kartu')renderCard();if(p==='kartu-tahunan'){setupAnnualYears();renderAnnualCard()}if(p==='spp-perkelas')renderClassSPP();if(p==='laporan-wa'){setupWAReportMonths();renderWAReport()}if(p==='evaluasi-kas'){renderCashEvaluation()}if(p==='rekap-keuangan'){renderFinancialRecap()}if(p==='arsip-bukti'){setupProofArchiveMonths();renderProofArchive()}if(p==='arsip-bukti-kas'){setupCashProofArchiveMonths();renderCashProofArchive()}setTimeout(()=>{const anchor=target.querySelector('.heading')||target;anchor.scrollIntoView({behavior:'smooth',block:'center',inline:'nearest'});},window.matchMedia('(max-width: 900px)').matches?120:0);if(p==='pembayaran'&&focusPaymentName){const field=document.querySelector('#payment-student-list .payment-student-select');if(field){field.scrollIntoView({behavior:'smooth',block:'center'});field.focus({preventScroll:true});if(typeof field.select==='function')field.select();}else{setTimeout(()=>{const f=document.querySelector('#payment-student-list .payment-student-select');if(f){f.scrollIntoView({behavior:'smooth',block:'center'});f.focus({preventScroll:true});}},80);}}}
 document.querySelectorAll('.nav button[data-page]').forEach(b=>b.addEventListener('click',()=>{
   showPage(b.dataset.page);
-  // Setelah halaman dipilih, tutup semua submenu agar navigasi tetap ringkas.
-  document.querySelectorAll('.nav-group-toggle').forEach(toggle=>{
-    toggle.setAttribute('aria-expanded','false');
-    toggle.nextElementSibling?.classList.add('collapsed');
-  });
+  // Setelah halaman dipilih, seluruh bagian menu ditutup kembali.
+  setAllNavigationGroups(false);
 }));
 document.getElementById('quick-payment-fixed')?.addEventListener('click',()=>showPage('pembayaran',true));
 document.getElementById('quick-cash-fixed')?.addEventListener('click',()=>{showPage('kas');setTimeout(()=>{const f=document.getElementById('cash-description');if(f){f.scrollIntoView({behavior:'smooth',block:'center'});f.focus({preventScroll:true});}},80);});
 document.getElementById('quick-recap-fixed')?.addEventListener('click',()=>showPage('rekap-keuangan'));
 
-// Accordion tunggal: hanya satu kelompok submenu dapat terbuka pada satu waktu.
-document.querySelectorAll('.nav-group-toggle').forEach(b=>b.addEventListener('click',()=>{
-  const box=b.nextElementSibling;
-  const open=b.getAttribute('aria-expanded')==='true';
-  document.querySelectorAll('.nav-group-toggle').forEach(other=>{
-    other.setAttribute('aria-expanded','false');
-    other.nextElementSibling?.classList.add('collapsed');
-  });
-  if(!open){
-    b.setAttribute('aria-expanded','true');
-    box?.classList.remove('collapsed');
-  }
-}));
-
-// Semua submenu tertutup saat awal dibuka, baik di HP maupun laptop.
-function initResponsiveNavigation(){
-  document.querySelectorAll('.nav-group-toggle').forEach(btn=>{
-    const sub=btn.nextElementSibling;
-    if(!sub)return;
-    sub.classList.add('collapsed');
-    btn.setAttribute('aria-expanded','false');
-  });
+// Setiap kelompok menu dapat dibuka/tutup secara mandiri.
+function setAllNavigationGroups(open){
+ const mainSection=document.getElementById('main-menu-section');
+ const adminSection=document.getElementById('admin-menu-section');
+ if(mainSection)mainSection.hidden=!open;
+ if(adminSection)adminSection.hidden=!open;
+ document.querySelectorAll('.nav-section-toggle').forEach(btn=>btn.setAttribute('aria-expanded',open?'true':'false'));
+ document.querySelectorAll('.nav-group-toggle').forEach(btn=>{
+  btn.setAttribute('aria-expanded',open?'true':'false');
+  const sub=btn.nextElementSibling;
+  if(open)sub?.classList.remove('collapsed');else sub?.classList.add('collapsed');
+ });
+ const master=document.getElementById('toggle-all-menus');
+ if(master){
+  master.setAttribute('aria-expanded',open?'true':'false');
+  master.textContent=open?'－ Tutup Semua Menu':'＋ Buka Semua Menu';
+ }
 }
-initResponsiveNavigation();
+document.getElementById('toggle-all-menus')?.addEventListener('click',()=>{
+ const main=document.getElementById('main-menu-section');
+ const admin=document.getElementById('admin-menu-section');
+ const isOpen=!!main&&!main.hidden&&!!admin&&!admin.hidden;
+ setAllNavigationGroups(!isOpen);
+});
+document.querySelectorAll('.nav-section-toggle').forEach(btn=>btn.addEventListener('click',()=>{
+ const section=btn.closest('.nav-section');
+ const content=section?.querySelector(':scope > div');
+ const open=btn.getAttribute('aria-expanded')==='true';
+ btn.setAttribute('aria-expanded',open?'false':'true');
+ if(content)content.hidden=open;
+}));
+document.querySelectorAll('.nav-group-toggle').forEach(btn=>btn.addEventListener('click',()=>{
+ const sub=btn.nextElementSibling;
+ const open=btn.getAttribute('aria-expanded')==='true';
+ btn.setAttribute('aria-expanded',open?'false':'true');
+ if(open)sub?.classList.add('collapsed');else sub?.classList.remove('collapsed');
+}));
+/* Seluruh bagian navigasi, termasuk judul MENU UTAMA dan ADMINISTRASI,
+   tertutup pada kunjungan awal website. */
+setAllNavigationGroups(false);
+
 document.getElementById('today').textContent=now.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 
 function getSelectedPaymentPeriods(){
