@@ -1450,6 +1450,19 @@ body.dark-mode .paid-students-section h5{color:#86efac}
     <div class="panel chart-panel"><h3>Jenis Pengeluaran Kas</h3><p class="chart-caption">Pengeluaran tetap dibandingkan tidak tetap.</p><div id="dash-expense-pie" class="pie-wrap"></div><div id="dash-expense-legend" class="chart-legend"></div><div id="dash-expense-bars" class="bar-chart"></div></div>
     <div class="panel chart-panel"><h3>Evaluasi Surplus dan Defisit</h3><p class="chart-caption">Perbandingan pemasukan dan pengeluaran pada periode terpilih.</p><div id="dash-evaluation-pie" class="pie-wrap"></div><div id="dash-evaluation-legend" class="chart-legend"></div><div id="dash-evaluation-bars" class="bar-chart"></div><div id="dash-evaluation-text" class="dashboard-evaluation-text"></div></div>
    </div>
+   <div class="panel" id="dash-fixed-expense-panel" style="margin-top:16px">
+    <div class="dashboard-section-title" style="margin:0 0 12px"><h2>Rincian Pengeluaran Tetap</h2><span id="dash-fixed-expense-period">Periode terpilih</span></div>
+    <div class="cards" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:14px">
+     <div class="stat"><small>Total Listrik</small><strong id="dash-electricity-total">Rp0</strong><em id="dash-electricity-count">0 transaksi</em></div>
+     <div class="stat"><small>Total Sembako</small><strong id="dash-grocery-total">Rp0</strong><em id="dash-grocery-count">0 transaksi</em></div>
+     <div class="stat"><small>Total Seluruh Pengeluaran Tetap</small><strong id="dash-fixed-grand-total">Rp0</strong><em id="dash-fixed-count">0 transaksi</em></div>
+    </div>
+    <div class="dashboard-charts" style="margin-bottom:0">
+     <div class="panel chart-panel"><h3>Rincian Pembayaran Listrik</h3><div class="table-wrap"><table><thead><tr><th>Nama listrik</th><th>Jumlah</th><th>Total pembayaran</th></tr></thead><tbody id="dash-electricity-rows"></tbody><tfoot><tr><th colspan="2">TOTAL LISTRIK</th><th id="dash-electricity-foot">Rp0</th></tr></tfoot></table></div></div>
+     <div class="panel chart-panel"><h3>Rincian Pembelian Sembako</h3><div class="table-wrap"><table><thead><tr><th>Nama barang</th><th>Jumlah</th><th>Total pembelian</th></tr></thead><tbody id="dash-grocery-rows"></tbody><tfoot><tr><th colspan="2">TOTAL SEMBAKO</th><th id="dash-grocery-foot">Rp0</th></tr></tfoot></table></div></div>
+    </div>
+    <p id="dash-fixed-uncategorized" class="notice" hidden style="margin-top:12px"></p>
+   </div>
    <div class="panel"><h3>Ringkasan Per Kelas</h3><div class="table-wrap"><table><thead><tr><th>Kelas</th><th>Santri Aktif</th><th>Tagihan</th><th>Terkumpul</th><th>Tunggakan</th><th>Lunas</th><th>Belum Lunas</th></tr></thead><tbody id="dash-class-table"></tbody></table></div></div>
    <div class="panel"><h3>Pembayaran Terbaru</h3><div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Nama Santri</th><th>Periode</th><th>Pembayaran via</th><th>Nominal</th></tr></thead><tbody id="dash-trans"></tbody></table></div></div>
    <div class="notice">Aplikasi ini berjalan secara offline. Data disimpan di browser/perangkat yang sedang digunakan. Lakukan backup secara berkala melalui menu <b>Backup & Pemulihan</b>.</div>
@@ -1640,11 +1653,11 @@ body.dark-mode .paid-students-section h5{color:#86efac}
      <div class="field full"><label>Keterangan</label><div class="cash-description-wrap"><input id="cash-description" type="text" required autocomplete="off" placeholder="Pilih saran atau ketik keterangan sendiri" aria-controls="cash-description-suggestions" aria-expanded="false"><button class="cash-input-clear" id="cash-description-clear" type="button" aria-label="Hapus keterangan" onclick="clearCashInput('cash-description')">×</button><div id="cash-description-suggestions" role="listbox"></div></div><small style="display:block;color:var(--muted);font-size:12px;margin-top:6px">Ketik untuk mencari saran, atau sentuh kolom untuk melihat daftar. Saran dapat di-scroll dan dikelola melalui menu Pengaturan. Keterangan juga bisa diketik manual.</small></div>
      <div class="field" id="cash-expense-type-wrap" hidden><label>Jenis Pengeluaran</label><select id="cash-expense-type"><option value="Tetap" selected>Pengeluaran Tetap</option><option value="Tidak Tetap">Pengeluaran Tidak Tetap</option></select></div>
      <div class="field full" id="cash-fixed-category-wrap" hidden><label>Kategori Pengeluaran Tetap</label><select id="cash-fixed-category"><option value="">Pilih kategori</option><option value="Listrik">Pembayaran Listrik</option><option value="Sembako">Sembako</option><option value="Lainnya">Pengeluaran Tetap Lainnya</option></select><small style="color:var(--muted)">Pilih kategori agar transaksi masuk ke rekap yang sesuai.</small></div>
-     <div class="field full" id="cash-electricity-wrap" hidden><label>Nama listrik</label><select id="cash-electricity"><option value="">Pilih nama listrik</option><option value="Token Madrasah" data-token="45139361807">Token Madrasah</option><option value="Token Rumah Putih" data-token="45043354997">Token Rumah Putih</option><option value="Token Indomaret Dalam" data-token="56212762076">Token Indomaret Dalam</option><option value="Token Indomaret Luar" data-token="56708850369">Token Indomaret Luar</option></select><label for="cash-electricity-token" style="margin-top:6px">Nomor token</label><input id="cash-electricity-token" type="text" readonly placeholder="Nomor token otomatis tampil"></div>
-     <div class="field" id="cash-grocery-item-wrap" hidden><label>Nama barang sembako</label><select id="cash-grocery-item"><option value="">Pilih barang</option><option>Beras</option><option>Minyak goreng</option><option>Telur</option><option>Gula</option><option>Sarden</option><option value="Lainnya">Lainnya</option></select></div>
+     <details class="cash-expense-accordion" id="cash-electricity-accordion" hidden><summary><span class="cash-accordion-icon">＋</span><span><strong>Buka kolom listrik</strong><small>Isi nama lokasi dan nomor token listrik</small></span></summary><div class="cash-accordion-body"><div class="field" id="cash-electricity-wrap"><label>Nama listrik</label><select id="cash-electricity"><option value="">Pilih nama listrik</option><option value="Token Madrasah" data-token="45139361807">Token Madrasah</option><option value="Token Rumah Putih" data-token="45043354997">Token Rumah Putih</option><option value="Token Indomaret Dalam" data-token="56212762076">Token Indomaret Dalam</option><option value="Token Indomaret Luar" data-token="56708850369">Token Indomaret Luar</option></select><label for="cash-electricity-token" style="margin-top:6px">Nomor token</label><input id="cash-electricity-token" type="text" readonly placeholder="Nomor token otomatis tampil"></div></div></details>
+     <details class="cash-expense-accordion" id="cash-grocery-accordion" hidden><summary><span class="cash-accordion-icon">＋</span><span><strong>Buka kolom sembako</strong><small>Pilih barang dan isi jumlah pembelian</small></span></summary><div class="cash-accordion-body"><div class="form-grid"><div class="field" id="cash-grocery-item-wrap"><label>Nama barang sembako</label><select id="cash-grocery-item"><option value="">Pilih barang</option></select><button class="btn small secondary" type="button" style="margin-top:8px" onclick="addGroceryItemFromCash()">＋ Tambah nama sembako</button></div>
      <div class="field" id="cash-grocery-other-wrap" hidden><label>Nama barang lainnya</label><input id="cash-grocery-other" type="text" placeholder="Masukkan nama barang"></div>
-     <div class="field" id="cash-grocery-quantity-wrap" hidden><label>Jumlah (opsional)</label><input id="cash-grocery-quantity" type="number" min="0" step="any" placeholder="Contoh: 10"></div>
-     <div class="field" id="cash-grocery-unit-wrap" hidden><label>Satuan (opsional)</label><select id="cash-grocery-unit"><option value="">Pilih satuan</option><option>kg</option><option>liter</option><option>butir</option><option>pak</option><option>pcs</option><option>dus</option><option>karung</option><option>lainnya</option></select></div>
+     <div class="field" id="cash-grocery-quantity-wrap"><label>Jumlah (opsional)</label><input id="cash-grocery-quantity" type="number" min="0" step="any" placeholder="Contoh: 10"></div>
+     <div class="field" id="cash-grocery-unit-wrap"><label>Satuan (opsional)</label><select id="cash-grocery-unit"><option value="">Pilih satuan</option><option>kg</option><option>liter</option><option>butir</option><option>pak</option><option>pcs</option><option>dus</option><option>karung</option><option>lainnya</option></select></div></div></div></details>
      <div class="field"><label>Nominal (Rp)</label><div id="cash-amount-wrap"><input id="cash-amount" type="text" inputmode="numeric" autocomplete="off" required placeholder="Rp0"><button class="cash-input-clear" id="cash-amount-clear" type="button" aria-label="Hapus nominal" onclick="clearCashInput('cash-amount')">×</button></div>
       <div id="cash-amount-words" class="amount-words" aria-live="polite">(Nol Rupiah)</div>
       <div class="quick-amounts"><button type="button" class="quick-amount" onclick="adjustCashAmount(100)">+00</button><button type="button" class="quick-amount" onclick="adjustCashAmount(1000)">+000</button></div>
@@ -1679,6 +1692,8 @@ body.dark-mode .paid-students-section h5{color:#86efac}
     <h3>Rincian Pengeluaran Tetap</h3>
     <div class="table-wrap"><table><thead><tr><th>No</th><th>Tanggal</th><th>Keterangan Pengeluaran</th><th>Nominal</th></tr></thead><tbody id="cash-report-fixed-table"></tbody><tfoot><tr><th colspan="3" style="text-align:right;font-weight:800">TOTAL PENGELUARAN TETAP</th><th id="cash-report-fixed-total-detail" style="font-weight:800">Rp0</th></tr></tfoot></table></div>
     <div class="panel" id="cash-fixed-detail-breakdown" style="margin-top:20px">
+     <div class="dashboard-section-title" style="margin:0 0 12px"><h2>Rincian Pengeluaran Tetap</h2><span>Listrik dan sembako pada periode terpilih</span></div>
+     <div class="cards" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:14px"><div class="stat"><small>Total Listrik</small><strong id="cash-report-electricity-summary">Rp0</strong></div><div class="stat"><small>Total Sembako</small><strong id="cash-report-grocery-summary">Rp0</strong></div><div class="stat"><small>Total Seluruh Pengeluaran Tetap</small><strong id="cash-report-fixed-grand-summary">Rp0</strong></div></div>
      <h3>Rekap Pembayaran Listrik</h3><p style="color:var(--muted);font-size:12px;margin-top:-6px">Total pembayaran setiap token listrik pada periode terpilih.</p>
      <div class="table-wrap"><table><thead><tr><th>Nama listrik</th><th>Nomor token</th><th>Jumlah transaksi</th><th>Total pembayaran</th></tr></thead><tbody id="cash-electricity-breakdown"></tbody><tfoot><tr><th colspan="3" style="text-align:right">TOTAL LISTRIK</th><th id="cash-electricity-total">Rp0</th></tr></tfoot></table></div>
      <h3 style="margin-top:22px">Rekap Pembelian Sembako</h3><p style="color:var(--muted);font-size:12px;margin-top:-6px">Rincian total pembelian berdasarkan nama barang.</p>
@@ -1750,6 +1765,7 @@ body.dark-mode .paid-students-section h5{color:#86efac}
    <div class="heading"><div><h1>Pengaturan</h1><p>Atur nama lembaga dan pilihan jenis pemasukan.</p></div></div>
    <div class="panel"><h3>Identitas Lembaga</h3><div class="form-grid"><div class="field"><label>Nama Lembaga</label><input id="setting-name" value="Rumah Quran Al-Khansa"></div><div class="field"><label>Keterangan Kartu</label><input id="setting-sub" value="Kartu Pembayaran SPP Santri"></div></div><button class="btn" style="margin-top:14px" onclick="saveSettings()">Simpan Pengaturan</button></div>
    <div class="panel"><h3>Jenis Pemasukan</h3><p style="color:var(--muted);font-size:12px">Pilihan ini akan tampil pada form input pembayaran dan dapat diedit.</p><div class="toolbar"><input id="new-type" placeholder="Nama jenis pemasukan"><button class="btn" onclick="addType()">Tambah Jenis</button></div><div id="type-list"></div></div>
+   <div class="panel"><h3>Master Nama Sembako</h3><p style="color:var(--muted);font-size:12px">Kelola nama barang yang tersedia saat input pengeluaran tetap kategori sembako. Barang yang dinonaktifkan tidak muncul pada input baru, tetapi riwayat transaksi lama tetap tersimpan dan tetap dihitung.</p><div class="toolbar"><input id="new-grocery-item" placeholder="Contoh: Tepung terigu, gas LPG, kecap"><button class="btn" type="button" onclick="addGroceryItem()">Tambah Nama Sembako</button></div><div id="grocery-item-settings-list"></div></div>
    <div class="panel"><h3>Saran Keterangan Input Uang Kas</h3><p style="color:var(--muted);font-size:12px">Daftar ini akan menjadi pilihan pada kolom Keterangan saat input uang kas. Anda bisa menambah, mengubah, atau menghapus saran. Kolom keterangan tetap bisa diisi manual.</p><div class="toolbar"><input id="new-cash-description" placeholder="Tambah saran keterangan kas"><button class="btn" type="button" onclick="addCashDescription()">Tambah Saran</button></div><div id="cash-description-list"></div></div>
   </section>
 
@@ -1916,7 +1932,7 @@ function defaultCashDescriptions(){return [
 'Kamper Kamar Mandi','Cling Pembersih Kaca','Pelet Ikan Nila 7 Kg','Karbol','Pupuk Kotoran Kambing'
 ]}
 function load(){
- const empty={students:[],transactions:[],types:['SPP Bulanan','Uang Pendaftaran','Infaq','Buku','Donasi'],settings:{name:'Rumah Quran Al-Khansa',sub:'Kartu Pembayaran SPP Santri'},cashTransactions:[],cashOpening:0,cashDescriptions:defaultCashDescriptions()};
+ const empty={students:[],transactions:[],types:['SPP Bulanan','Uang Pendaftaran','Infaq','Buku','Donasi'],settings:{name:'Rumah Quran Al-Khansa',sub:'Kartu Pembayaran SPP Santri'},cashTransactions:[],cashOpening:0,cashDescriptions:defaultCashDescriptions(),groceryItems:['Beras','Minyak goreng','Telur','Gula','Sarden'].map(name=>({name,active:true}))};
  try {
   const raw=storage.getItem(KEY); if(!raw)return empty;
   const value=JSON.parse(raw); if(!value||typeof value!=='object'||Array.isArray(value))return empty;
@@ -1928,6 +1944,7 @@ if(!Array.isArray(db.types))db.types=['SPP Bulanan','Uang Pendaftaran','Infaq','
 db.types=db.types.filter(t=>String(t).trim().toLowerCase()!=='lain-lain');
 ['Buku','Donasi'].forEach(t=>{if(!db.types.includes(t))db.types.push(t)});
 if(!Array.isArray(db.cashTransactions))db.cashTransactions=[];if(typeof db.cashOpening!=='number')db.cashOpening=0;if(!Array.isArray(db.cashDescriptions))db.cashDescriptions=defaultCashDescriptions();db.cashDescriptions=[...new Set(db.cashDescriptions.map(x=>String(x).trim()).filter(Boolean))];
+if(!Array.isArray(db.groceryItems))db.groceryItems=['Beras','Minyak goreng','Telur','Gula','Sarden'].map(name=>({name,active:true}));db.groceryItems=db.groceryItems.map(x=>typeof x==='string'?({name:x.trim(),active:true}):({name:String(x?.name||'').trim(),active:x?.active!==false})).filter(x=>x.name).filter((x,i,a)=>a.findIndex(y=>y.name.toLocaleLowerCase('id')===x.name.toLocaleLowerCase('id'))===i);
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function proofArchiveTransactions(){return (db.transactions||[]).filter(t=>t.method==='Transfer'&&t.proof&&String(t.proof).startsWith('data:')).sort((a,b)=>(b.period||'').localeCompare(a.period||'')||(b.date||'').localeCompare(a.date||''));}
 function setupProofArchiveMonths(){const sel=document.getElementById('proof-archive-month');if(!sel)return;const old=sel.value;const months=[...new Set(proofArchiveTransactions().map(t=>t.period).filter(Boolean))].sort((a,b)=>b.localeCompare(a));sel.innerHTML='<option value="">Pilih bulan</option>'+months.map(m=>`<option value="${esc(m)}">${esc(periodName(m))}</option>`).join('');if(months.includes(old))sel.value=old;else if(months.length)sel.value=months[0];const cls=document.getElementById('proof-archive-class');if(cls){const previous=cls.value;const classes=[...new Set((db.students||[]).map(st=>String(st.clas||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));cls.innerHTML='<option value="">Semua kelas</option>'+classes.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');if(classes.includes(previous))cls.value=previous;}}
@@ -2188,7 +2205,7 @@ function setPaymentPeriods(periods){
 
 function fillPeriods(){let opts='';for(let y=now.getFullYear();y<=now.getFullYear()+1;y++)for(let m=0;m<12;m++)opts+=`<option value="${monthKey(y,m)}">${months[m]} ${y}</option>`;['p-month','filter-month','due-month','report-month','cash-report-month','cash-evaluation-month','rekap-keuangan-period','class-spp-period','dash-period'].forEach(id=>{let el=document.getElementById(id);if(el)el.innerHTML=(id==='filter-month'?'<option value="">Semua periode</option>':'')+opts});['p-month','due-month','report-month','cash-report-month','cash-evaluation-month','rekap-keuangan-period','class-spp-period','dash-period'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=currentPeriod});renderPaymentPeriodChoices([currentPeriod]);document.getElementById('p-date').value=iso(now);syncPaymentDateDisplay()}
 function refresh(){
- const tasks=[['Data santri',renderStudents],['Riwayat pembayaran',renderTransactions],['Tagihan SPP',renderDues],['Laporan pembayaran',renderReport],['Dashboard',renderDashboard],['Uang kas',renderCash],['Arsip bukti pembelian',()=>{setupCashProofArchiveMonths();renderCashProofArchive()}],['Laporan kas',renderCashReport],['Evaluasi keuangan kas',renderCashEvaluation],['Rekapitulasi pembayaran dan pengeluaran',renderFinancialRecap],['Pilihan nama santri',fillStudentSelects],['Kartu tahunan',setupAnnualYears],['SPP per kelas',renderClassSPP],['Jenis pemasukan',renderTypes],['Saran keterangan kas',renderCashDescriptions]];
+ const tasks=[['Data santri',renderStudents],['Riwayat pembayaran',renderTransactions],['Tagihan SPP',renderDues],['Laporan pembayaran',renderReport],['Dashboard',renderDashboard],['Uang kas',renderCash],['Arsip bukti pembelian',()=>{setupCashProofArchiveMonths();renderCashProofArchive()}],['Laporan kas',renderCashReport],['Evaluasi keuangan kas',renderCashEvaluation],['Rekapitulasi pembayaran dan pengeluaran',renderFinancialRecap],['Pilihan nama santri',fillStudentSelects],['Kartu tahunan',setupAnnualYears],['SPP per kelas',renderClassSPP],['Jenis pemasukan',renderTypes],['Saran keterangan kas',renderCashDescriptions],['Master nama sembako',renderGroceryItemSettings]];
  tasks.forEach(([label,fn])=>{try{fn()}catch(err){console.error('Gagal memuat '+label,err);}});
  try{const a=document.getElementById('setting-name'),b=document.getElementById('setting-sub');if(a)a.value=db.settings.name||'Rumah Quran Al-Khansa';if(b)b.value=db.settings.sub||'Kartu Pembayaran SPP Santri';}catch(err){console.error('Pengaturan gagal dimuat',err)}
 }
@@ -2269,6 +2286,7 @@ function renderDashboardCharts(monthTx,period,dueRows){
  dashboardBars('dash-student-class-bars',studentClasses.map(x=>({label:x.label,count:x.value})),[{key:'count',label:'Santri',short:'Jumlah',color:'#6489d4'}]);
  // Laporan kas dan evaluasi pada periode terpilih.
  const cashRows=db.cashTransactions.filter(t=>String(t.date||'').slice(0,7)===period),cashIn=sum(cashRows.filter(t=>t.direction==='in'),'amount'),cashOut=sum(cashRows.filter(t=>t.direction==='out'),'amount');
+ renderDashboardFixedExpense(cashRows,period);
  dashboardDonut('dash-cash-pie','dash-cash-legend',[{label:'Uang masuk',value:cashIn,color:'#27a36a'},{label:'Uang keluar',value:cashOut,color:'#df6666'}],'Total kas',rupiah(cashIn+cashOut));
  dashboardBars('dash-cash-bars',[{label:'Periode '+periodName(period),income:cashIn,expense:cashOut}],[{key:'income',label:'Uang masuk',short:'Masuk',color:'#27a36a'},{key:'expense',label:'Uang keluar',short:'Keluar',color:'#df6666'}]);
  const cashTrend=[];for(let i=5;i>=0;i--){const d=new Date(py,pm-1-i,1),key=monthKey(d.getFullYear(),d.getMonth()),rows=db.cashTransactions.filter(t=>String(t.date||'').slice(0,7)===key);cashTrend.push({label:months[d.getMonth()].slice(0,3)+' '+String(d.getFullYear()).slice(-2),income:sum(rows.filter(t=>t.direction==='in'),'amount'),expense:sum(rows.filter(t=>t.direction==='out'),'amount')})}
@@ -2888,7 +2906,7 @@ function renderCash(){
  let opening=document.getElementById('cash-opening');if(opening&&document.activeElement!==opening)opening.value=db.cashOpening?rupiah(db.cashOpening):'';
 }
 document.getElementById('cash-date').value=iso(now);
-document.getElementById('cash-form').addEventListener('reset',()=>setTimeout(()=>{document.getElementById('cash-fixed-category').value='';document.getElementById('cash-electricity').value='';document.getElementById('cash-grocery-item').value='';document.getElementById('cash-grocery-other').value='';document.getElementById('cash-grocery-quantity').value='';document.getElementById('cash-grocery-unit').value='';updateCashFixedCategoryFields()},0));
+document.getElementById('cash-form').addEventListener('reset',()=>setTimeout(()=>{document.getElementById('cash-fixed-category').value='';document.getElementById('cash-electricity').value='';document.getElementById('cash-grocery-item').value='';renderCashGroceryOptions();document.getElementById('cash-grocery-other').value='';document.getElementById('cash-grocery-quantity').value='';document.getElementById('cash-grocery-unit').value='';updateCashFixedCategoryFields()},0));
 function syncCashDateDisplay(){const source=document.getElementById('cash-date'),display=document.getElementById('cash-date-display');if(source&&display)display.value=formatPaymentDate(source.value)}
 function openCashDatePicker(){const picker=document.getElementById('cash-date');if(!picker)return;if(typeof picker.showPicker==='function')picker.showPicker();else picker.click()}
 document.getElementById('cash-date').addEventListener('change',syncCashDateDisplay);syncCashDateDisplay();
@@ -2898,25 +2916,28 @@ const CASH_ELECTRICITY_ITEMS=[
  {name:'Token Indomaret Dalam',token:'56212762076'},
  {name:'Token Indomaret Luar',token:'56708850369'}
 ];
-const CASH_GROCERY_ITEMS=['Beras','Minyak goreng','Telur','Gula','Sarden'];
+function activeCashGroceryItems(){return (db.groceryItems||[]).filter(x=>x.active!==false).map(x=>x.name)}
+function cashGroceryNamesForRows(rows=[]){const names=activeCashGroceryItems();(rows||[]).forEach(t=>{if(t.direction==='out'&&t.expenseType==='Tetap'){const c=getCashExpenseClassification(t.description,t);if(c.category==='Sembako'&&c.item&&!names.some(n=>n.toLocaleLowerCase('id')===c.item.toLocaleLowerCase('id')))names.push(c.item)}});return [...new Set(names)]}
+function renderCashGroceryOptions(selected=''){const sel=document.getElementById('cash-grocery-item');if(!sel)return;const names=activeCashGroceryItems();sel.innerHTML='<option value="">Pilih barang</option>'+names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')+'<option value="Lainnya">Lainnya (isi manual)</option>';if(names.includes(selected)||selected==='Lainnya')sel.value=selected;}
+function renderGroceryItemSettings(){const box=document.getElementById('grocery-item-settings-list');if(!box)return;box.innerHTML=(db.groceryItems||[]).map((x,i)=>`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px;border-bottom:1px solid var(--line);flex-wrap:wrap"><span style="flex:1;min-width:160px"><strong>${esc(x.name)}</strong> <small style="color:var(--muted)">${x.active?'Aktif':'Nonaktif'}</small></span><span><button class="btn small secondary" type="button" onclick="editGroceryItem(${i})">Edit</button> <button class="btn small ${x.active?'danger':'secondary'}" type="button" onclick="toggleGroceryItem(${i})">${x.active?'Nonaktifkan':'Aktifkan'}</button></span></div>`).join('')||'<p class="empty">Belum ada nama sembako.</p>';renderCashGroceryOptions(document.getElementById('cash-grocery-item')?.value||'');}
+function addGroceryItem(){const el=document.getElementById('new-grocery-item'),name=String(el?.value||'').trim();if(!name){alert('Masukkan nama sembako.');return}if((db.groceryItems||[]).some(x=>x.name.toLocaleLowerCase('id')===name.toLocaleLowerCase('id'))){alert('Nama barang sudah ada.');return}db.groceryItems.push({name,active:true});el.value='';save()}
+function addGroceryItemFromCash(){const name=prompt('Masukkan nama sembako baru:');if(name===null)return;const value=name.trim();if(!value){alert('Nama barang tidak boleh kosong.');return}let item=(db.groceryItems||[]).find(x=>x.name.toLocaleLowerCase('id')===value.toLocaleLowerCase('id'));if(item)item.active=true;else db.groceryItems.push({name:value,active:true});save();renderCashGroceryOptions(value);document.getElementById('cash-grocery-item').value=value;updateCashFixedCategoryFields()}
+function editGroceryItem(i){const item=db.groceryItems[i];if(!item)return;const next=prompt('Ubah nama barang sembako:',item.name);if(next===null)return;const name=next.trim();if(!name){alert('Nama barang tidak boleh kosong.');return}if(db.groceryItems.some((x,j)=>j!==i&&x.name.toLocaleLowerCase('id')===name.toLocaleLowerCase('id'))){alert('Nama barang sudah ada.');return}item.name=name;save()}
+function toggleGroceryItem(i){const item=db.groceryItems[i];if(!item)return;item.active=!item.active;save()}
 function updateCashFixedCategoryFields(){
  const isOut=document.getElementById('cash-direction').value==='out';
  const isFixed=isOut&&document.getElementById('cash-expense-type').value==='Tetap';
  const category=document.getElementById('cash-fixed-category');
  const selected=category?.value||'';
  const catWrap=document.getElementById('cash-fixed-category-wrap');
- const electricWrap=document.getElementById('cash-electricity-wrap');
- const groceryWrap=document.getElementById('cash-grocery-item-wrap');
- const otherWrap=document.getElementById('cash-grocery-other-wrap');
- const qtyWrap=document.getElementById('cash-grocery-quantity-wrap');
- const unitWrap=document.getElementById('cash-grocery-unit-wrap');
+ const electricAccordion=document.getElementById('cash-electricity-accordion');
+ const groceryAccordion=document.getElementById('cash-grocery-accordion');
  if(catWrap)catWrap.hidden=!isFixed;
- if(electricWrap)electricWrap.hidden=!(isFixed&&selected==='Listrik');
- if(groceryWrap)groceryWrap.hidden=!(isFixed&&selected==='Sembako');
+ if(electricAccordion){electricAccordion.hidden=!(isFixed&&selected==='Listrik');if(electricAccordion.hidden)electricAccordion.open=false;}
+ if(groceryAccordion){groceryAccordion.hidden=!(isFixed&&selected==='Sembako');if(groceryAccordion.hidden)groceryAccordion.open=false;}
  const item=document.getElementById('cash-grocery-item')?.value||'';
+ const otherWrap=document.getElementById('cash-grocery-other-wrap');
  if(otherWrap)otherWrap.hidden=!(isFixed&&selected==='Sembako'&&item==='Lainnya');
- if(qtyWrap)qtyWrap.hidden=!(isFixed&&selected==='Sembako');
- if(unitWrap)unitWrap.hidden=!(isFixed&&selected==='Sembako');
  if(category)category.required=!!isFixed;
  const electricity=document.getElementById('cash-electricity');
  if(electricity)electricity.required=!!(isFixed&&selected==='Listrik');
@@ -2939,14 +2960,42 @@ function getCashExpenseClassification(description,stored={}){
   const elec=tokenHit||nameHit;
   if(elec){category='Listrik';electricityName=elec.name;electricityToken=elec.token;}
   else{
-   const aliases=[['Beras',['beras']],['Minyak goreng',['minyak','minyak goreng']],['Telur',['telur']],['Gula',['gula']],['Sarden',['sarden']]];
-   const hit=aliases.find(([name,words])=>words.some(w=>d.includes(w)));
-   if(hit){category='Sembako';item=hit[0];}
+   const aliases=activeCashGroceryItems().slice().sort((a,b)=>b.length-a.length);
+   const hit=aliases.find(name=>d.includes(name.toLocaleLowerCase('id')));
+   if(hit){category='Sembako';item=hit;}
   }
  }
  if(category==='Listrik'&&!electricityName){const hit=CASH_ELECTRICITY_ITEMS.find(x=>d.includes(x.token)||d.includes(x.name.toLowerCase()));if(hit){electricityName=hit.name;electricityToken=hit.token;}}
- if(category==='Sembako'&&!item){const hit=CASH_GROCERY_ITEMS.find(x=>d.includes(x.toLowerCase()));if(hit)item=hit;}
+ if(category==='Sembako'&&!item){const hit=[...(db.groceryItems||[]).map(x=>x.name)].sort((a,b)=>b.length-a.length).find(x=>d.includes(x.toLocaleLowerCase('id')));if(hit)item=hit;}
  return {category:category||'Lainnya',item,electricityName,electricityToken};
+}
+function getFixedExpenseBreakdown(rows){
+ const electricity=CASH_ELECTRICITY_ITEMS.map(x=>({...x,count:0,total:0}));
+ const groceries=new Map([...cashGroceryNamesForRows(rows),'Lainnya'].map(x=>[x,{name:x,count:0,total:0}]));
+ let uncategorized=[];
+ const fixed=(rows||[]).filter(t=>t.direction==='out'&&t.expenseType==='Tetap');
+ fixed.forEach(t=>{
+  const c=getCashExpenseClassification(t.description,t),amount=Number(t.amount||0);
+  if(c.category==='Listrik'){
+   const item=electricity.find(x=>x.name===c.electricityName||x.token===c.electricityToken);
+   if(item){item.count++;item.total+=amount;}else uncategorized.push(t);
+  }else if(c.category==='Sembako'){
+   const key=groceries.has(c.item)?c.item:'Lainnya',item=groceries.get(key);item.count++;item.total+=amount;
+  }else uncategorized.push(t);
+ });
+ return {electricity,groceries:[...groceries.values()],electricityTotal:electricity.reduce((n,x)=>n+x.total,0),groceryTotal:[...groceries.values()].reduce((n,x)=>n+x.total,0),fixedTotal:fixed.reduce((n,x)=>n+Number(x.amount||0),0),fixedCount:fixed.length,uncategorized};
+}
+function renderDashboardFixedExpense(rows,period){
+ const d=getFixedExpenseBreakdown(rows),el=id=>document.getElementById(id);
+ el('dash-fixed-expense-period').textContent='Periode '+periodName(period);
+ el('dash-electricity-total').textContent=rupiah(d.electricityTotal);el('dash-electricity-count').textContent=d.electricity.reduce((n,x)=>n+x.count,0)+' transaksi';
+ el('dash-grocery-total').textContent=rupiah(d.groceryTotal);el('dash-grocery-count').textContent=d.groceries.reduce((n,x)=>n+x.count,0)+' transaksi';
+ el('dash-fixed-grand-total').textContent=rupiah(d.fixedTotal);el('dash-fixed-count').textContent=d.fixedCount+' transaksi';
+ el('dash-electricity-rows').innerHTML=d.electricity.map(x=>`<tr><td><strong>${esc(x.name)}</strong><small style="display:block;color:var(--muted)">${esc(x.token)}</small></td><td>${x.count}</td><td><strong>${rupiah(x.total)}</strong></td></tr>`).join('');
+ el('dash-electricity-foot').textContent=rupiah(d.electricityTotal);
+ el('dash-grocery-rows').innerHTML=d.groceries.map(x=>`<tr><td><strong>${esc(x.name)}</strong></td><td>${x.count}</td><td><strong>${rupiah(x.total)}</strong></td></tr>`).join('');
+ el('dash-grocery-foot').textContent=rupiah(d.groceryTotal);
+ const note=el('dash-fixed-uncategorized');if(note){note.hidden=!d.uncategorized.length;note.textContent=d.uncategorized.length+' transaksi pengeluaran tetap lainnya belum termasuk subtotal listrik/sembako. Namun tetap masuk total seluruh pengeluaran tetap.';}
 }
 function toggleCashExpenseType(){
  const isOut=document.getElementById('cash-direction').value==='out';
@@ -2968,7 +3017,7 @@ document.getElementById('cash-expense-type').addEventListener('change',()=>{upda
 document.getElementById('cash-fixed-category').addEventListener('change',updateCashFixedCategoryFields);
 document.getElementById('cash-electricity').addEventListener('change',updateCashFixedCategoryFields);
 document.getElementById('cash-grocery-item').addEventListener('change',updateCashFixedCategoryFields);
-toggleCashExpenseType();updateCashDirectionStyle();updateCashExpenseStyle();updateCashFixedCategoryFields();
+renderCashGroceryOptions();toggleCashExpenseType();updateCashDirectionStyle();updateCashExpenseStyle();updateCashFixedCategoryFields();
 
 let pendingCashTransaction=null;
 let cashSuccessTimer=null;
@@ -3132,6 +3181,7 @@ body.dark-mode #page-evaluasi table.financial-table tbody tr:nth-child(odd) > td
 @media(max-width:360px) {
   .quick-action-stack .quick-recap-nav {font-size:12px !important; padding:9px 9px !important;}
 }
+@media(max-width:700px){#dash-fixed-expense-panel .cards,#cash-fixed-detail-breakdown .cards{grid-template-columns:1fr!important}#dash-fixed-expense-panel .dashboard-charts{grid-template-columns:1fr!important}}
 </style>
 
 </body></html>`);w.document.close();}
@@ -3159,7 +3209,7 @@ function renderCashReport(){
  document.getElementById('cash-report-variable-total-detail').textContent=rupiah(variableTotal);
  document.getElementById('cash-report-grand-total').textContent=rupiah(fixedTotal+variableTotal);
  const electricity=CASH_ELECTRICITY_ITEMS.map(x=>({...x,count:0,total:0,transactions:[]}));
- const groceries=new Map([...CASH_GROCERY_ITEMS,'Lainnya'].map(x=>[x,{name:x,count:0,total:0,transactions:[]} ]));
+ const groceries=new Map([...cashGroceryNamesForRows(fixed),'Lainnya'].map(x=>[x,{name:x,count:0,total:0,transactions:[]} ]));
  let uncategorized=[];
  fixed.forEach(t=>{
   const cls=getCashExpenseClassification(t.description,t);
@@ -3177,6 +3227,8 @@ function renderCashReport(){
  const groceryTotal=[...groceries.values()].reduce((n,x)=>n+x.total,0);
  document.getElementById('cash-grocery-total').textContent=rupiah(groceryTotal);
  document.getElementById('cash-electricity-grocery-grand').textContent=rupiah(electricityTotal+groceryTotal);
+ const electricitySummary=document.getElementById('cash-report-electricity-summary'),grocerySummary=document.getElementById('cash-report-grocery-summary'),fixedSummary=document.getElementById('cash-report-fixed-grand-summary');
+ if(electricitySummary)electricitySummary.textContent=rupiah(electricityTotal);if(grocerySummary)grocerySummary.textContent=rupiah(groceryTotal);if(fixedSummary)fixedSummary.textContent=rupiah(fixedTotal);
  const year=String(p).slice(0,4),annualTotals=[0,0,0,0];
  const annualRows=Array.from({length:12},(_,month)=>{const key=year+'-'+String(month+1).padStart(2,'0');const monthRows=(db.cashTransactions||[]).filter(t=>t.direction==='out'&&t.expenseType==='Tetap'&&String(t.date||'').slice(0,7)===key);const totals=[0,0,0,0];monthRows.forEach(t=>{const c=getCashExpenseClassification(t.description,t);if(c.category==='Listrik'){const idx=electricity.findIndex(x=>x.name===c.electricityName||x.token===c.electricityToken);if(idx>=0)totals[idx]+=Number(t.amount||0)}});totals.forEach((v,i)=>annualTotals[i]+=v);return {label:new Intl.DateTimeFormat('id-ID',{month:'long'}).format(new Date(Number(year),month,1)),totals,total:totals.reduce((a,b)=>a+b,0)}});
  document.getElementById('cash-electricity-annual-table').innerHTML=annualRows.map(x=>`<tr><td>${esc(x.label)}</td>${x.totals.map(v=>`<td>${rupiah(v)}</td>`).join('')}<td><strong>${rupiah(x.total)}</strong></td></tr>`).join('');
@@ -3449,7 +3501,7 @@ function exportCashReportPDF(){
  const outgoingRows=rows.filter(t=>t.direction==='out');
  const fixed=outgoingRows.filter(t=>t.expenseType==='Tetap');
  const variable=outgoingRows.filter(t=>t.expenseType!=='Tetap');
- const electricity=CASH_ELECTRICITY_ITEMS.map(x=>({...x,count:0,total:0}));const groceries=new Map([...CASH_GROCERY_ITEMS,'Lainnya'].map(x=>[x,{name:x,count:0,total:0}]));
+ const electricity=CASH_ELECTRICITY_ITEMS.map(x=>({...x,count:0,total:0}));const groceries=new Map([...cashGroceryNamesForRows(fixed),'Lainnya'].map(x=>[x,{name:x,count:0,total:0}]));
  fixed.forEach(t=>{const c=getCashExpenseClassification(t.description,t);if(c.category==='Listrik'){const x=electricity.find(v=>v.name===c.electricityName||v.token===c.electricityToken);if(x){x.count++;x.total+=Number(t.amount||0)}}else if(c.category==='Sembako'){const k=groceries.has(c.item)?c.item:'Lainnya',x=groceries.get(k);x.count++;x.total+=Number(t.amount||0)}});
  const electricityTotal=electricity.reduce((n,x)=>n+x.total,0),groceryTotal=[...groceries.values()].reduce((n,x)=>n+x.total,0);
  const electricityHtml=electricity.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.token)}</td><td>${x.count}</td><td class="money">${rupiah(x.total)}</td></tr>`).join('');
@@ -3538,7 +3590,7 @@ function exportCashCSV(){
  const ledger=cashLedger(),fixed=ledger.filter(t=>t.direction==='out'&&t.expenseType==='Tetap'),variable=ledger.filter(t=>t.direction==='out'&&t.expenseType==='Tidak Tetap'),sum=a=>a.reduce((n,t)=>n+Number(t.amount||0),0),incoming=sum(ledger.filter(t=>t.direction==='in')),outgoing=sum(ledger.filter(t=>t.direction==='out')),closing=Number(ledger.length?ledger[ledger.length-1].balance:db.cashOpening||0);
  const all=[['LAPORAN KAS RQ AL-KHANSA'],[],['Total uang masuk',incoming],['Total uang keluar',outgoing],['Saldo akhir',closing],[],['No','Tanggal','Keterangan','Jenis Transaksi','Uang Masuk','Uang Keluar','Saldo'],...ledger.map((t,i)=>[i+1,formatPaymentDate(t.date),t.description,t.direction==='in'?'Uang Masuk':(t.expenseType==='Tetap'?'Pengeluaran Tetap':'Pengeluaran Tidak Tetap'),t.direction==='in'?Number(t.amount):'',t.direction==='out'?Number(t.amount):'',Number(t.balance||0)]),[],['TOTAL KESELURUHAN','','','','',outgoing,closing]];
  const makeExpense=(title,arr,label)=>[[title],[],['No','Tanggal','Keterangan Pengeluaran','Jenis Pengeluaran','Nominal'],...arr.map((t,i)=>[i+1,formatPaymentDate(t.date),t.description,label,Number(t.amount||0)]),[],['','','TOTAL '+title.replace('RINCIAN ','') ,'',sum(arr)]];
- const electricity=CASH_ELECTRICITY_ITEMS.map(x=>({...x,count:0,total:0}));const groceries=new Map([...CASH_GROCERY_ITEMS,'Lainnya'].map(x=>[x,{name:x,count:0,total:0}]));
+ const electricity=CASH_ELECTRICITY_ITEMS.map(x=>({...x,count:0,total:0}));const groceries=new Map([...cashGroceryNamesForRows(fixed),'Lainnya'].map(x=>[x,{name:x,count:0,total:0}]));
  fixed.forEach(t=>{const c=getCashExpenseClassification(t.description,t);if(c.category==='Listrik'){const x=electricity.find(v=>v.name===c.electricityName||v.token===c.electricityToken);if(x){x.count++;x.total+=Number(t.amount||0)}}else if(c.category==='Sembako'){const k=groceries.has(c.item)?c.item:'Lainnya',x=groceries.get(k);x.count++;x.total+=Number(t.amount||0)}});
  const electricityRows=[['REKAP PEMBAYARAN LISTRIK'],[],['Nama listrik','Nomor token','Jumlah transaksi','Total pembayaran'],...electricity.map(x=>[x.name,x.token,x.count,x.total]),[],['TOTAL LISTRIK','','',electricity.reduce((n,x)=>n+x.total,0)]];
  const groceryRows=[['REKAP PEMBELIAN SEMBAKO'],[],['Nama barang','Jumlah transaksi','Total pembelian'],...[...groceries.values()].map(x=>[x.name,x.count,x.total]),[],['TOTAL SEMBAKO','',[...groceries.values()].reduce((n,x)=>n+x.total,0)]];
@@ -4170,6 +4222,27 @@ body.dark-mode #page-evaluasi table.financial-table tbody tr:nth-child(odd) > td
 }
 </style>
 
+
+<style id="cash-expense-accordion-visibility-fix">
+/* Elemen dengan atribut hidden wajib tetap tersembunyi meski .field memakai display:grid. */
+#cash-expense-type-wrap[hidden],#cash-fixed-category-wrap[hidden],
+#cash-electricity-accordion[hidden],#cash-grocery-accordion[hidden],
+#cash-grocery-other-wrap[hidden]{display:none!important}
+.cash-expense-accordion{grid-column:1/-1;border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden;margin:0 0 2px}
+.cash-expense-accordion summary{display:flex;align-items:center;gap:12px;list-style:none;cursor:pointer;padding:14px 16px;color:var(--ink);font-weight:700;user-select:none}
+.cash-expense-accordion summary::-webkit-details-marker{display:none}
+.cash-expense-accordion summary:hover{background:var(--surface-2)}
+.cash-accordion-icon{display:grid;place-items:center;width:30px;height:30px;flex:0 0 30px;border-radius:9px;background:#16877b18;color:#16877b;font-size:20px;font-weight:800}
+.cash-expense-accordion[open] .cash-accordion-icon{transform:rotate(45deg)}
+.cash-expense-accordion summary strong{display:block;font-size:13px}
+.cash-expense-accordion summary small{display:block;margin-top:3px;color:var(--muted);font-size:11px;font-weight:400}
+.cash-accordion-body{padding:0 14px 14px;border-top:1px solid var(--line)}
+.cash-accordion-body>.field{margin-top:12px}
+.cash-accordion-body .form-grid{padding-top:12px}
+body.dark-mode .cash-expense-accordion{background:#1c2b38;border-color:#40576b}
+body.dark-mode .cash-expense-accordion summary{color:#edf4fa}
+body.dark-mode .cash-expense-accordion summary:hover{background:#263b4c}
+</style>
 </body></html>
 <style id="fix-dark-mode-santri-row-hover">
 /* Perbaikan hover tabel Daftar Santri pada mode gelap: teks tetap terbaca */
