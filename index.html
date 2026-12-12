@@ -1819,11 +1819,8 @@ body.dark-mode .paid-students-section h5{color:#86efac}
      <div><span>Status proses terakhir</span><strong id="gdrive-sync-status">Belum dijalankan</strong></div>
     </div>
     <div id="gdrive-actions">
-     <button class="btn" type="button" id="gdrive-connect-btn" onclick="connectGoogleDrive()">Hubungkan Google Drive</button>
-     <button class="btn secondary" type="button" id="gdrive-disconnect-btn" onclick="disconnectGoogleDrive()" disabled>Putuskan koneksi</button>
-     <button class="btn" type="button" id="gdrive-sync-all-btn" onclick="syncLatestDataToDrive()" disabled>☁️ Kirim ke Google Drive</button>
-     <button class="btn gold" type="button" id="gdrive-sync-btn" onclick="syncGoogleDriveProofs()" disabled>Kirim Foto ke Google Drive</button>
-     <button class="btn secondary" type="button" id="gdrive-backup-btn" onclick="uploadBackupToDrive()" disabled>Kirim File Data JSON</button>
+     <button class="btn" type="button" id="gdrive-connect-btn" onclick="connectGoogleDrive()">1. Hubungkan Google Drive</button>
+     <button class="btn" type="button" id="gdrive-sync-all-btn" onclick="syncLatestDataToDrive()" disabled>2. ☁️ Kirim Data & Foto Sekaligus</button>
     </div>
     <div id="gdrive-activity" role="status" aria-live="polite"><span id="gdrive-spinner" aria-hidden="true"></span><span id="gdrive-activity-text">Sedang memproses...</span></div>
     <div id="gdrive-progress" role="status" aria-live="polite"><div id="gdrive-progress-head"><span id="gdrive-progress-title">Proses unggah ke Google Drive</span><strong id="gdrive-progress-percent">0%</strong></div><div id="gdrive-progress-track"><div id="gdrive-progress-fill"></div></div><div id="gdrive-progress-detail">Menunggu proses dimulai...</div></div>
@@ -3884,8 +3881,9 @@ function updateGoogleDriveUI(){
  const status=document.getElementById('gdrive-connection-status'),account=document.getElementById('gdrive-account-label');
  if(status)status.textContent=connected?'Terhubung':'Belum terhubung';
  if(account)account.textContent=googleDriveAccount||'-';
- const connect=document.getElementById('gdrive-connect-btn'),disconnect=document.getElementById('gdrive-disconnect-btn'),sync=document.getElementById('gdrive-sync-btn'),backup=document.getElementById('gdrive-backup-btn'),syncAll=document.getElementById('gdrive-sync-all-btn');
- if(connect)connect.disabled=connected;if(disconnect)disconnect.disabled=!connected;if(sync)sync.disabled=!connected;if(backup)backup.disabled=!connected;if(syncAll)syncAll.disabled=!connected;
+ const connect=document.getElementById('gdrive-connect-btn'),syncAll=document.getElementById('gdrive-sync-all-btn');
+ if(connect){connect.disabled=connected;connect.textContent=connected?'1. Google Drive Terhubung':'1. Hubungkan Google Drive';}
+ if(syncAll)syncAll.disabled=!connected;
 }
 function connectGoogleDrive(){
  if(!location.protocol.startsWith('http')){gdriveStatus('Buka website melalui alamat HTTPS GitHub Pages, bukan file HTML lokal.',true);return;}
