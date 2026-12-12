@@ -1792,7 +1792,7 @@ body.dark-mode .paid-students-section h5{color:#86efac}
    </div>
    <div class="panel" id="gdrive-restore-preview-panel">
     <h3>Rincian Data Terbaru di Google Drive</h3>
-    <p style="color:var(--muted);font-size:13px">Tabel akan menampilkan file yang ditemukan, waktu pembaruan, serta jumlah data di dalam File Data JSON.</p>
+    <p style="color:var(--muted);font-size:13px">Bagian ini menampilkan total pembayaran SPP, pemasukan dan pengeluaran kas, saldo kas, serta rekapitulasi nominal per bulan dari data Google Drive.</p>
     <div id="gdrive-restore-file-table" style="overflow-x:auto"><p style="color:var(--muted)">Belum ada data yang diambil.</p></div>
     <div id="gdrive-restore-detail-table" style="overflow-x:auto;margin-top:14px"></div>
     <div class="toolbar" style="margin-top:16px"><button class="btn gold" type="button" id="gdrive-restore-apply" onclick="applyLatestGoogleDriveData()" disabled>Ganti Data Website dengan Data Ini</button></div>
@@ -3960,13 +3960,78 @@ function updateGoogleDriveRestoreUI(){
 function gdriveRestoreMessage(message,isError=false){const el=document.getElementById('gdrive-restore-message');if(el){el.textContent=message;el.style.background=isError?'#fff0f0':'#eef8f5';el.style.color=isError?'#a83232':'#176e65';}}
 function gdriveRestoreCell(row,value,header=false){const cell=document.createElement(header?'th':'td');cell.textContent=value==null?'—':String(value);cell.style.cssText='padding:9px 11px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;font-size:13px';row.appendChild(cell);}
 function renderGoogleDriveRestoreTables(file,data){
- const fileBox=document.getElementById('gdrive-restore-file-table'),detailBox=document.getElementById('gdrive-restore-detail-table');if(!fileBox||!detailBox)return;
+ const fileBox=document.getElementById('gdrive-restore-file-table'),detailBox=document.getElementById('gdrive-restore-detail-table');
+ if(!fileBox||!detailBox)return;
  fileBox.innerHTML='';detailBox.innerHTML='';
- const table=document.createElement('table');table.style.cssText='width:100%;border-collapse:collapse';const head=document.createElement('tr');['Nama File','Terakhir diperbarui','Ukuran','Jumlah Santri','Transaksi SPP','Transaksi Kas'].forEach(x=>gdriveRestoreCell(head,x,true));table.appendChild(head);
- const row=document.createElement('tr');const size=Number(file.size||0);[file.name,new Date(file.modifiedTime||file.createdTime||Date.now()).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'}),size?((size/1024).toFixed(1)+' KB'):'—',(data.students||[]).length,(data.transactions||[]).length,(data.cashTransactions||[]).length].forEach(x=>gdriveRestoreCell(row,x));table.appendChild(row);fileBox.appendChild(table);
- const keys=Object.keys(data).sort();const detail=document.createElement('table');detail.style.cssText='width:100%;border-collapse:collapse';const h=document.createElement('tr');['Bagian data','Jenis isi','Jumlah / nilai'].forEach(x=>gdriveRestoreCell(h,x,true));detail.appendChild(h);
- keys.forEach(key=>{const value=data[key];let type=Array.isArray(value)?'Daftar':(value===null?'Kosong':typeof value);let count=Array.isArray(value)?value.length:(value&&typeof value==='object'?Object.keys(value).length:(value===null?'—':String(value)));const r=document.createElement('tr');gdriveRestoreCell(r,key);gdriveRestoreCell(r,type);gdriveRestoreCell(r,count);detail.appendChild(r);});detailBox.appendChild(detail);
- const t=document.getElementById('gdrive-restore-file-time');if(t)t.textContent=new Date(file.modifiedTime||file.createdTime||Date.now()).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'});
+ const money=n=>'Rp '+Math.round(Number(n)||0).toLocaleString('id-ID');
+ const sum=(rows,filter=()=>true)=>rows.reduce((total,row)=>total+(filter(row)?(Number(row.amount)||0):0),0);
+ const students=Array.isArray(data.students)?data.students:[];
+ const spp=Array.isArray(data.transactions)?data.transactions:[];
+ const cash=Array.isArray(data.cashTransactions)?data.cashTransactions:[];
+ const sppTotal=sum(spp);
+ const cashIn=sum(cash,x=>x.direction==='in');
+ const cashOut=sum(cash,x=>x.direction==='out');
+ const opening=Number(data.cashOpening)||0;
+ const cashBalance=opening+cashIn-cashOut;
+ const fixedOut=sum(cash,x=>x.direction==='out'&&x.expenseType==='Tetap');
+ const variableOut=sum(cash,x=>x.direction==='out'&&x.expenseType!=='Tetap');
+ const combinedIn=sppTotal+cashIn;
+ const updated=new Date(file.modifiedTime||file.createdTime||Date.now()).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'});
+ const summary=document.createElement('div');
+ summary.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:10px;margin-bottom:16px';
+ const cards=[
+  ['Total Pembayaran SPP',money(sppTotal),`${spp.length} transaksi`],
+  ['Pemasukan Kas',money(cashIn),`${cash.filter(x=>x.direction==='in').length} transaksi`],
+  ['Pengeluaran Kas',money(cashOut),`${cash.filter(x=>x.direction==='out').length} transaksi`],
+  ['Saldo Kas Saat Ini',money(cashBalance),`Saldo awal ${money(opening)}`],
+  ['Total Uang Masuk',money(combinedIn),'SPP + pemasukan kas'],
+  ['Total Pengeluaran',money(cashOut),'Pengeluaran kas tercatat']
+ ];
+ cards.forEach(([label,value,note])=>{
+  const card=document.createElement('div');
+  card.style.cssText='padding:13px;border:1px solid var(--line);border-radius:10px;background:var(--surface-soft,rgba(120,140,160,.07));min-width:0';
+  const small=document.createElement('div');small.textContent=label;small.style.cssText='font-size:12px;color:var(--muted);margin-bottom:6px';
+  const strong=document.createElement('strong');strong.textContent=value;strong.style.cssText='font-size:16px;display:block;overflow-wrap:anywhere';
+  const noteEl=document.createElement('div');noteEl.textContent=note;noteEl.style.cssText='font-size:11px;color:var(--muted);margin-top:5px';
+  card.append(small,strong,noteEl);summary.appendChild(card);
+ });
+ fileBox.appendChild(summary);
+ const caption=document.createElement('p');
+ caption.style.cssText='font-size:12px;color:var(--muted);margin:0 0 12px';
+ caption.textContent=`Sumber data: ${file.name} · Diperbarui: ${updated} · ${students.length} santri`;
+ fileBox.appendChild(caption);
+
+ function addTable(container,headers,rows){
+  const table=document.createElement('table');table.style.cssText='width:100%;border-collapse:collapse;min-width:580px';
+  const head=document.createElement('tr');headers.forEach(x=>gdriveRestoreCell(head,x,true));table.appendChild(head);
+  rows.forEach(values=>{const row=document.createElement('tr');values.forEach(x=>gdriveRestoreCell(row,x));table.appendChild(row);});
+  container.appendChild(table);
+ }
+ const monthly=new Map();
+ const monthKey=value=>{
+  const raw=String(value||'');
+  const match=raw.match(/(\d{4})[-/](\d{1,2})/);
+  return match?`${match[1]}-${String(match[2]).padStart(2,'0')}`:'Tanpa tanggal';
+ };
+ const monthLabel=key=>{
+  if(key==='Tanpa tanggal')return key;
+  const [y,m]=key.split('-').map(Number);
+  return new Date(y,m-1,1).toLocaleDateString('id-ID',{month:'long',year:'numeric'});
+ };
+ const getMonth=key=>{if(!monthly.has(key))monthly.set(key,{spp:0,sppCount:0,income:0,incomeCount:0,expense:0,expenseCount:0});return monthly.get(key);};
+ spp.forEach(t=>{const key=monthKey(t.period||t.date);const x=getMonth(key);x.spp+=Number(t.amount)||0;x.sppCount++;});
+ cash.forEach(t=>{const key=monthKey(t.date);const x=getMonth(key);if(t.direction==='in'){x.income+=Number(t.amount)||0;x.incomeCount++;}else{x.expense+=Number(t.amount)||0;x.expenseCount++;}});
+ const monthlyRows=[...monthly.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([key,x])=>[monthLabel(key),money(x.spp),`${x.sppCount} transaksi`,money(x.income),money(x.expense),money(x.spp+x.income-x.expense)]);
+ detailBox.innerHTML='';
+ const monthlyTitle=document.createElement('h4');monthlyTitle.textContent='Rekapitulasi Uang per Bulan';monthlyTitle.style.margin='8px 0';detailBox.appendChild(monthlyTitle);
+ addTable(detailBox,['Bulan','Pembayaran SPP','Jumlah SPP','Pemasukan Kas','Pengeluaran Kas','Selisih Masuk-Keluar'],monthlyRows.length?monthlyRows:[['Belum ada transaksi','Rp 0','0 transaksi','Rp 0','Rp 0','Rp 0']]);
+ const expenseTitle=document.createElement('h4');expenseTitle.textContent='Rincian Pengeluaran Kas';expenseTitle.style.margin='18px 0 8px';detailBox.appendChild(expenseTitle);
+ addTable(detailBox,['Jenis Pengeluaran','Total Nominal','Jumlah Transaksi'],[
+  ['Pengeluaran Tetap',money(fixedOut),cash.filter(x=>x.direction==='out'&&x.expenseType==='Tetap').length],
+  ['Pengeluaran Tidak Tetap',money(variableOut),cash.filter(x=>x.direction==='out'&&x.expenseType!=='Tetap').length],
+  ['Total Pengeluaran',money(cashOut),cash.filter(x=>x.direction==='out').length]
+ ]);
+ const count=document.getElementById('gdrive-restore-file-time');if(count)count.textContent=updated;
  const apply=document.getElementById('gdrive-restore-apply');if(apply)apply.disabled=false;
 }
 async function fetchLatestGoogleDriveData(){
