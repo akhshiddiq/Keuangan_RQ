@@ -1405,7 +1405,7 @@ body.dark-mode .paid-students-section h5{color:#86efac}
   <button type="button" class="nav-section-toggle" aria-expanded="true" aria-controls="admin-menu-content">ADMINISTRASI <span>▾</span></button>
   <div id="admin-menu-content">
    <nav class="nav"><div class="nav-group"><button type="button" class="nav-group-toggle" aria-expanded="false"><span class="ico">⚙</span>Pengaturan <span class="nav-chevron">▾</span></button><div class="nav-submenu collapsed">
-    <button data-page="pengaturan">Pengaturan Lembaga</button><button data-page="backup">Backup & Pemulihan</button>
+    <button data-page="pengaturan">Pengaturan Lembaga</button><button data-page="backup">Backup & Pemulihan</button><button data-page="gdrive-restore">Ganti File</button>
    </div></div></nav>
   </div>
  </section>
@@ -1781,6 +1781,25 @@ body.dark-mode .paid-students-section h5{color:#86efac}
    <div class="panel"><h3>Saran Keterangan Input Uang Kas</h3><p style="color:var(--muted);font-size:12px">Daftar ini akan menjadi pilihan pada kolom Keterangan saat input uang kas. Anda bisa menambah, mengubah, atau menghapus saran. Kolom keterangan tetap bisa diisi manual.</p><div class="toolbar"><input id="new-cash-description" placeholder="Tambah saran keterangan kas"><button class="btn" type="button" onclick="addCashDescription()">Tambah Saran</button></div><div id="cash-description-list"></div></div>
   </section>
 
+  <section class="page" id="page-gdrive-restore">
+   <div class="heading"><div><h1>Ganti File</h1><p>Ambil data terbaru dari Google Drive, periksa isinya, lalu pilih apakah ingin mengganti data pada perangkat ini.</p></div></div>
+   <div class="panel">
+    <h3>Hubungkan dan Ambil Data Google Drive</h3>
+    <p style="color:var(--muted);font-size:13px">Setelah akun Google berhasil dihubungkan, sistem otomatis mencari File Data JSON terbaru yang pernah dikirim dari website ini.</p>
+    <div id="gdrive-restore-status-cards" class="backup-status-grid"><div><span>Status koneksi</span><strong id="gdrive-restore-connection">Belum terhubung</strong></div><div><span>Akun Google</span><strong id="gdrive-restore-account">-</strong></div><div><span>File terbaru</span><strong id="gdrive-restore-file-time">Belum diambil</strong></div></div>
+    <div class="toolbar" style="margin-top:14px"><button class="btn" type="button" id="gdrive-restore-connect" onclick="connectGoogleDrive()">Hubungkan Google Drive</button><button class="btn secondary" type="button" id="gdrive-restore-fetch" onclick="fetchLatestGoogleDriveData()" disabled>Ambil Data Google Drive Terbaru</button></div>
+    <div id="gdrive-restore-message" class="notice" role="status" style="margin-top:12px">Hubungkan Google Drive untuk mencari data terbaru.</div>
+   </div>
+   <div class="panel" id="gdrive-restore-preview-panel">
+    <h3>Rincian Data Terbaru di Google Drive</h3>
+    <p style="color:var(--muted);font-size:13px">Tabel akan menampilkan file yang ditemukan, waktu pembaruan, serta jumlah data di dalam File Data JSON.</p>
+    <div id="gdrive-restore-file-table" style="overflow-x:auto"><p style="color:var(--muted)">Belum ada data yang diambil.</p></div>
+    <div id="gdrive-restore-detail-table" style="overflow-x:auto;margin-top:14px"></div>
+    <div class="toolbar" style="margin-top:16px"><button class="btn gold" type="button" id="gdrive-restore-apply" onclick="applyLatestGoogleDriveData()" disabled>Ganti Data Website dengan Data Ini</button></div>
+    <p style="font-size:12px;color:var(--muted);margin-top:8px">Data lokal tidak akan berubah hanya karena Anda mengambil atau melihat data. Penggantian baru dilakukan setelah tombol Ganti Data Website ditekan dan dikonfirmasi.</p>
+   </div>
+  </section>
+
   <section class="page" id="page-backup">
    <div class="heading"><div><h1>Backup & Pemulihan Data</h1><p>Pindahkan data antar perangkat atau simpan salinan cadangan. Simpan file backup secara berkala.</p></div></div>
    <div class="panel backup-schedule-panel">
@@ -1802,13 +1821,14 @@ body.dark-mode .paid-students-section h5{color:#86efac}
     <div id="gdrive-actions">
      <button class="btn" type="button" id="gdrive-connect-btn" onclick="connectGoogleDrive()">Hubungkan Google Drive</button>
      <button class="btn secondary" type="button" id="gdrive-disconnect-btn" onclick="disconnectGoogleDrive()" disabled>Putuskan koneksi</button>
-     <button class="btn gold" type="button" id="gdrive-sync-btn" onclick="syncGoogleDriveProofs()" disabled>Arsipkan Bukti Transfer &amp; Kas</button>
-     <button class="btn secondary" type="button" id="gdrive-backup-btn" onclick="uploadBackupToDrive()" disabled>Simpan Backup JSON ke Drive</button>
+     <button class="btn" type="button" id="gdrive-sync-all-btn" onclick="syncLatestDataToDrive()" disabled>☁️ Kirim ke Google Drive</button>
+     <button class="btn gold" type="button" id="gdrive-sync-btn" onclick="syncGoogleDriveProofs()" disabled>Kirim Foto ke Google Drive</button>
+     <button class="btn secondary" type="button" id="gdrive-backup-btn" onclick="uploadBackupToDrive()" disabled>Kirim File Data JSON</button>
     </div>
     <div id="gdrive-activity" role="status" aria-live="polite"><span id="gdrive-spinner" aria-hidden="true"></span><span id="gdrive-activity-text">Sedang memproses...</span></div>
     <div id="gdrive-progress" role="status" aria-live="polite"><div id="gdrive-progress-head"><span id="gdrive-progress-title">Proses unggah ke Google Drive</span><strong id="gdrive-progress-percent">0%</strong></div><div id="gdrive-progress-track"><div id="gdrive-progress-fill"></div></div><div id="gdrive-progress-detail">Menunggu proses dimulai...</div></div>
     <div id="gdrive-backup-progress" role="status" aria-live="polite" style="display:none;margin:12px 0 16px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface-soft,rgba(120,140,160,.08))">
-     <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;font-size:13px;font-weight:700;margin-bottom:9px"><span id="gdrive-backup-progress-title">Proses backup JSON</span><strong id="gdrive-backup-progress-percent">0%</strong></div>
+     <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;font-size:13px;font-weight:700;margin-bottom:9px"><span id="gdrive-backup-progress-title">Proses File Data JSON</span><strong id="gdrive-backup-progress-percent">0%</strong></div>
      <div style="height:12px;background:rgba(120,140,160,.22);border-radius:99px;overflow:hidden"><div id="gdrive-backup-progress-fill" style="height:100%;width:0%;background:#477fc0;border-radius:99px;transition:width .2s ease"></div></div>
      <div id="gdrive-backup-progress-detail" style="font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5">Menunggu proses dimulai...</div>
     </div>
@@ -1820,24 +1840,15 @@ body.dark-mode .paid-students-section h5{color:#86efac}
       <button class="btn secondary" type="button" id="gdrive-save-folder-btn" onclick="saveGoogleDriveMainFolderSetting()">Simpan Folder Utama</button>
      </div>
      <div id="gdrive-main-folder-label" style="font-size:12px;color:var(--muted);margin-top:8px">Folder utama: BACKUP KEUANGAN RQ AL-KHANSA</div>
-     <div style="font-size:12px;color:var(--muted);margin-top:8px">Struktur: Folder Utama → Bukti Pembayaran SPP → Kelas → Tahun → Bulan; Bukti Transaksi Kas; Backup Data Website.</div>
+     <div style="font-size:12px;color:var(--muted);margin-top:8px">Struktur: Folder Utama → Bukti Pembayaran SPP → Kelas → Tahun → Bulan; Bukti Transaksi Kas; Folder sesi berdasarkan waktu → File Data JSON dan Foto.</div>
     </div>
     <div id="gdrive-sync-message" class="notice" role="status" style="margin-top:12px">Belum terhubung. Tekan Hubungkan Google Drive, lalu izinkan akses.</div>
-    <p style="font-size:12px;color:var(--muted);margin:10px 0 0">Arsip bukti hanya mengunggah transaksi yang belum tersinkronisasi. Jika kelas santri tidak ditemukan, bukti SPP dilewati agar tidak masuk ke folder yang keliru. Backup JSON dilakukan manual melalui tombol di atas.</p>
+    <p style="font-size:12px;color:var(--muted);margin:10px 0 0">Tombol Sinkronkan Semua Data Terbaru membaca database terakhir yang sudah tersimpan di perangkat, mengarsipkan bukti transfer/kas yang belum diunggah, lalu mengirim snapshot JSON terbaru ke folder Folder sesi berdasarkan waktu → File Data JSON dan Foto. Proses memerlukan koneksi internet dan Google Drive yang sudah terhubung.</p>
    </div>
    <div id="gdrive-result-modal" role="dialog" aria-modal="true" aria-labelledby="gdrive-result-title"><div id="gdrive-result-card"><h3 id="gdrive-result-title">Hasil unggahan Google Drive</h3><div id="gdrive-result-summary"></div><ul id="gdrive-result-list"></ul><button class="btn" type="button" id="gdrive-result-close" onclick="closeGoogleDriveResult()">Tutup</button></div></div>
    <div class="panel backup-drive-guide">
-    <h3>📁 Simpan Salinan di Google Drive</h3>
-    <p style="color:var(--muted)">Agar data tetap aman jika HP atau laptop rusak, unggah file Backup JSON ke Google Drive. Proses unggah dilakukan manual dari folder Download perangkat.</p>
-    <div class="backup-drive-folder" style="padding:12px;border:1px dashed var(--line);border-radius:10px;margin:12px 0">
-     <b>Nama folder yang disarankan</b><br><span>BACKUP WEBSITE RQ AL-KHANSA</span>
-    </div>
-    <ol style="padding-left:22px;line-height:1.8;margin:8px 0 14px">
-     <li>Tekan <b>Unduh Backup Sekarang</b> di atas.</li>
-     <li>Buka aplikasi Google Drive dan masuk ke folder <b>BACKUP WEBSITE RQ AL-KHANSA</b>. Buat folder itu jika belum ada.</li>
-     <li>Tekan <b>＋ Baru → Upload</b>, lalu pilih file backup dari folder <b>Download</b>.</li>
-     <li>Tunggu sampai unggahan selesai. Pastikan file terlihat di Google Drive sebelum menghapus salinan dari perangkat.</li>
-    </ol>
+    <h3>📁 Pengaturan Folder Google Drive</h3>
+    <p style="color:var(--muted)">Setiap pengiriman membuat atau menggunakan folder sesi berdasarkan waktu pengiriman. Di dalamnya tersedia dua folder: <b>File Data JSON</b> dan <b>Foto</b>.</p>
     <a class="btn secondary" href="https://drive.google.com/drive/my-drive" target="_blank" rel="noopener" style="display:inline-flex;text-decoration:none">Buka Google Drive</a>
     <div class="backup-routine" style="margin-top:16px;padding:12px;border-radius:10px;background:var(--surface-soft,rgba(120,140,160,.10))">
      <b>Jadwal penyimpanan yang disarankan</b>
@@ -2124,7 +2135,7 @@ body.dark-mode #page-evaluasi table.financial-table tbody tr:nth-child(odd) > td
 </style>
 </body></html>`);w.document.close();}
 
-function showPage(p,focusPaymentName=false){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));const target=document.getElementById('page-'+p);if(!target)return;target.classList.add('active');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));document.getElementById('page-title').textContent=(document.querySelector(`[data-page="${p}"]`)?.textContent||p).trim();if(p==='kartu')renderCard();if(p==='kartu-tahunan'){setupAnnualYears();renderAnnualCard()}if(p==='spp-perkelas')renderClassSPP();if(p==='laporan-wa'){setupWAReportMonths();renderWAReport()}if(p==='evaluasi-kas'){renderCashEvaluation()}if(p==='rekap-keuangan'){renderFinancialRecap()}if(p==='arsip-bukti'){setupProofArchiveMonths();renderProofArchive()}if(p==='arsip-bukti-kas'){setupCashProofArchiveMonths();renderCashProofArchive()}setTimeout(()=>{const anchor=target.querySelector('.heading')||target;anchor.scrollIntoView({behavior:'smooth',block:'center',inline:'nearest'});},window.matchMedia('(max-width: 900px)').matches?120:0);if(p==='pembayaran'&&focusPaymentName){const field=document.querySelector('#payment-student-list .payment-student-select');if(field){field.scrollIntoView({behavior:'smooth',block:'center'});field.focus({preventScroll:true});if(typeof field.select==='function')field.select();}else{setTimeout(()=>{const f=document.querySelector('#payment-student-list .payment-student-select');if(f){f.scrollIntoView({behavior:'smooth',block:'center'});f.focus({preventScroll:true});}},80);}}}
+function showPage(p,focusPaymentName=false){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));const target=document.getElementById('page-'+p);if(!target)return;target.classList.add('active');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));document.getElementById('page-title').textContent=(document.querySelector(`[data-page="${p}"]`)?.textContent||p).trim();if(p==='kartu')renderCard();if(p==='kartu-tahunan'){setupAnnualYears();renderAnnualCard()}if(p==='spp-perkelas')renderClassSPP();if(p==='laporan-wa'){setupWAReportMonths();renderWAReport()}if(p==='evaluasi-kas'){renderCashEvaluation()}if(p==='rekap-keuangan'){renderFinancialRecap()}if(p==='gdrive-restore'){updateGoogleDriveRestoreUI();if(googleDriveAccessToken&&!GDRIVE_LATEST_REMOTE_DATA)fetchLatestGoogleDriveData()}if(p==='arsip-bukti'){setupProofArchiveMonths();renderProofArchive()}if(p==='arsip-bukti-kas'){setupCashProofArchiveMonths();renderCashProofArchive()}setTimeout(()=>{const anchor=target.querySelector('.heading')||target;anchor.scrollIntoView({behavior:'smooth',block:'center',inline:'nearest'});},window.matchMedia('(max-width: 900px)').matches?120:0);if(p==='pembayaran'&&focusPaymentName){const field=document.querySelector('#payment-student-list .payment-student-select');if(field){field.scrollIntoView({behavior:'smooth',block:'center'});field.focus({preventScroll:true});if(typeof field.select==='function')field.select();}else{setTimeout(()=>{const f=document.querySelector('#payment-student-list .payment-student-select');if(f){f.scrollIntoView({behavior:'smooth',block:'center'});f.focus({preventScroll:true});}},80);}}}
 document.querySelectorAll('.nav button[data-page]').forEach(b=>b.addEventListener('click',()=>{
   showPage(b.dataset.page);
   // Setelah halaman dipilih, seluruh bagian menu ditutup kembali.
@@ -3750,7 +3761,7 @@ function checkScheduledBackup(){
   // Jadwal hanya menjadi pengingat. Tidak membuat atau mengunggah backup otomatis.
   storage.setItem(BACKUP_AUTO_SLOT_KEY,due.key);
   const status=document.getElementById('backup-status-message');
-  if(status)status.textContent='Waktu pengingat backup telah tiba ('+due.key.replaceAll('-',' ' )+'). Silakan pilih Unduh Backup Sekarang atau Upload Backup JSON secara manual.';
+  if(status)status.textContent='Waktu pengingat backup telah tiba ('+due.key.replaceAll('-',' ' )+'). Silakan pilih Unduh Backup Sekarang atau Kirim File Data JSON secara manual.';
  }
  backupClockTick();
 }
@@ -3837,6 +3848,18 @@ function getGoogleDriveMainFolderName(){
 function renderGoogleDriveMainFolderSetting(){const input=document.getElementById('gdrive-main-folder-name'),label=document.getElementById('gdrive-main-folder-label');const name=getGoogleDriveMainFolderName();if(input&&document.activeElement!==input)input.value=name;if(label)label.textContent='Folder utama: '+name;}
 function saveGoogleDriveMainFolderSetting(){const input=document.getElementById('gdrive-main-folder-name');const name=String(input?.value||'').trim();if(!name){gdriveStatus('Masukkan nama folder utama terlebih dahulu.',true);return;}localStorage.setItem(GDRIVE_MAIN_FOLDER_KEY,name);Object.keys(GDRIVE_FOLDER_CACHE).forEach(k=>delete GDRIVE_FOLDER_CACHE[k]);renderGoogleDriveMainFolderSetting();gdriveStatus('Nama folder utama disimpan: '+name+'. Folder akan digunakan saat unggahan berikutnya.');}
 async function gdriveGetMainFolder(){return gdriveFindOrCreateFolder(getGoogleDriveMainFolderName());}
+let GDRIVE_ACTIVE_SESSION_FOLDER_ID='';
+function gdriveSessionFolderName(date=new Date()){
+ const time=new Intl.DateTimeFormat('id-ID',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(date).replace(':','.');
+ const dayDate=new Intl.DateTimeFormat('id-ID',{timeZone:'Asia/Jakarta',weekday:'long',day:'numeric',month:'short',year:'numeric'}).format(date);
+ return `${time} WIB - Hari ${dayDate.charAt(0).toUpperCase()+dayDate.slice(1)}`;
+}
+async function gdriveGetSessionFolder(){
+ if(GDRIVE_ACTIVE_SESSION_FOLDER_ID)return GDRIVE_ACTIVE_SESSION_FOLDER_ID;
+ const main=await gdriveGetMainFolder();
+ GDRIVE_ACTIVE_SESSION_FOLDER_ID=await gdriveFindOrCreateFolder(gdriveSessionFolderName(),main);
+ return GDRIVE_ACTIVE_SESSION_FOLDER_ID;
+}
 function gdriveStatus(message,isError=false){const el=document.getElementById('gdrive-sync-message');if(el){el.textContent=message;el.style.background=isError?'#fff0f0':'#eef8f5';el.style.color=isError?'#a83232':'#176e65';el.style.borderColor=isError?'#efcaca':'#c8e7dc';}}
 let gdriveResultItems=[];
 function setGoogleDriveProgress(percent,title,detail,channel='proof'){
@@ -3861,8 +3884,8 @@ function updateGoogleDriveUI(){
  const status=document.getElementById('gdrive-connection-status'),account=document.getElementById('gdrive-account-label');
  if(status)status.textContent=connected?'Terhubung':'Belum terhubung';
  if(account)account.textContent=googleDriveAccount||'-';
- const connect=document.getElementById('gdrive-connect-btn'),disconnect=document.getElementById('gdrive-disconnect-btn'),sync=document.getElementById('gdrive-sync-btn'),backup=document.getElementById('gdrive-backup-btn');
- if(connect)connect.disabled=connected;if(disconnect)disconnect.disabled=!connected;if(sync)sync.disabled=!connected;if(backup)backup.disabled=!connected;
+ const connect=document.getElementById('gdrive-connect-btn'),disconnect=document.getElementById('gdrive-disconnect-btn'),sync=document.getElementById('gdrive-sync-btn'),backup=document.getElementById('gdrive-backup-btn'),syncAll=document.getElementById('gdrive-sync-all-btn');
+ if(connect)connect.disabled=connected;if(disconnect)disconnect.disabled=!connected;if(sync)sync.disabled=!connected;if(backup)backup.disabled=!connected;if(syncAll)syncAll.disabled=!connected;
 }
 function connectGoogleDrive(){
  if(!location.protocol.startsWith('http')){gdriveStatus('Buka website melalui alamat HTTPS GitHub Pages, bukan file HTML lokal.',true);return;}
@@ -3873,12 +3896,12 @@ function connectGoogleDrive(){
    if(response.error){gdriveStatus('Login Google gagal: '+response.error,true);return;}
    googleDriveAccessToken=response.access_token||'';
    try{const profile=await gdriveApi('https://www.googleapis.com/drive/v3/about?fields=user(displayName,emailAddress)');googleDriveAccount=profile.user?.emailAddress||profile.user?.displayName||'Akun Google';}catch(e){googleDriveAccount='Akun Google';}
-   updateGoogleDriveUI();gdriveStatus('Google Drive berhasil dihubungkan. Bukti dapat disinkronkan saat internet tersedia.');
+   updateGoogleDriveUI();updateGoogleDriveRestoreUI();gdriveStatus('Google Drive berhasil dihubungkan. Bukti dapat disinkronkan saat internet tersedia.');const restorePage=document.getElementById('page-gdrive-restore');if(restorePage?.classList.contains('active'))fetchLatestGoogleDriveData();
   }});
   googleDriveTokenClient.requestAccessToken({prompt:'consent'});
  }catch(e){gdriveStatus('Tidak dapat memulai login Google: '+e.message,true);}
 }
-function disconnectGoogleDrive(){googleDriveAccessToken='';googleDriveAccount='';if(window.google?.accounts?.oauth2?.revoke&&googleDriveTokenClient){try{google.accounts.oauth2.revoke('',()=>{});}catch(e){}}updateGoogleDriveUI();gdriveStatus('Koneksi Google Drive diputus. Data lokal tidak berubah.');}
+function disconnectGoogleDrive(){googleDriveAccessToken='';googleDriveAccount='';if(window.google?.accounts?.oauth2?.revoke&&googleDriveTokenClient){try{google.accounts.oauth2.revoke('',()=>{});}catch(e){}}updateGoogleDriveUI();updateGoogleDriveRestoreUI();gdriveStatus('Koneksi Google Drive diputus. Data lokal tidak berubah.');}
 async function gdriveApi(url,options={}){
  if(!googleDriveAccessToken)throw new Error('Hubungkan akun Google terlebih dahulu.');
  const headers=new Headers(options.headers||{});headers.set('Authorization','Bearer '+googleDriveAccessToken);
@@ -3904,6 +3927,7 @@ async function gdriveUploadBlob(blob,name,parentId,onProgress){
 }
 function gdriveDateParts(dateValue,periodValue){const d=String(dateValue||'');const p=String(periodValue||'');const year=(d.match(/^\d{4}/)||p.match(/^\d{4}/)||['2026'])[0];const month=(d.match(/^\d{4}-(\d{2})/)||p.match(/^\d{4}-(\d{2})/)||[])[1]||'Tanpa Bulan';return {year,month};}
 async function syncGoogleDriveProofs(){
+ GDRIVE_ACTIVE_SESSION_FOLDER_ID='';
  if(!googleDriveAccessToken){gdriveStatus('Hubungkan Google Drive terlebih dahulu.',true);return;}
  const button=document.getElementById('gdrive-sync-btn');if(button)button.disabled=true;
  const uploadedNames=[],failed=[];gdriveActivity(true,'Menyiapkan daftar bukti transfer SPP dan bukti transaksi kas...');
@@ -3917,10 +3941,8 @@ async function syncGoogleDriveProofs(){
    const task=tasks[i];const base=Math.round(done/total*100);setGoogleDriveProgress(base,`Mengarsipkan ${i+1} dari ${total}`,`${done} dari ${total} file selesai. ${task.student||'Transaksi kas'} sedang diproses.`);
    gdriveActivity(true,`Sedang mengarsipkan ${i+1} dari ${total}: ${task.kind==='BUKTI TRANSFER SPP'?'Bukti transfer SPP':'Bukti transaksi kas'} — ${task.student||'Transaksi'}`);if(syncStatus)syncStatus.textContent=`Mengarsipkan ${i+1}/${total}`;
    try{
-    const {year,month}=gdriveDateParts(task.date,task.period);const mainFolder=await gdriveGetMainFolder();const root=await gdriveFindOrCreateFolder(task.kind==='BUKTI TRANSFER SPP'?'Bukti Pembayaran SPP':'Bukti Transaksi Kas',mainFolder);let destination=root;
-    if(task.kind==='BUKTI TRANSFER SPP'){const student=db.students.find(s=>String(s.id)===String(task.studentId));const className=String(student?.clas||'').trim();if(!student||!className)throw new Error('Kelas santri tidak ditemukan. Bukti tidak diunggah agar tidak salah folder.');destination=await gdriveFindOrCreateFolder(gdriveSafeName(className),root);}
-    const yearFolder=await gdriveFindOrCreateFolder(year,destination),monthFolder=await gdriveFindOrCreateFolder(month,yearFolder);const blob=gdriveDataUriToBlob(task.proof),ext=blob.type.includes('png')?'png':blob.type.includes('webp')?'webp':blob.type.includes('pdf')?'pdf':'jpg';const fileName=`${gdriveSafeName(task.student||'Santri')}_${String(task.date||'').replace(/[^0-9-]/g,'')||'tanpa-tanggal'}_${gdriveSafeName(task.proofName)}.${ext}`;
-    const uploaded=await gdriveUploadBlob(blob,fileName,monthFolder,p=>setGoogleDriveProgress(Math.min(99,Math.round((done+(p/100))/total*100)),`Mengunggah ${i+1} dari ${total}`,`${fileName} · ${p}% untuk file ini`));if(!uploaded?.id)throw new Error('Google Drive tidak mengembalikan ID file.');
+    const sessionFolder=await gdriveGetSessionFolder();const photoFolder=await gdriveFindOrCreateFolder('Foto',sessionFolder);const blob=gdriveDataUriToBlob(task.proof),ext=blob.type.includes('png')?'png':blob.type.includes('webp')?'webp':blob.type.includes('pdf')?'pdf':'jpg';const fileName=`${gdriveSafeName(task.student||'Transaksi Kas')}_${String(task.date||'').replace(/[^0-9-]/g,'')||'tanpa-tanggal'}_${gdriveSafeName(task.proofName)}.${ext}`;
+    const uploaded=await gdriveUploadBlob(blob,fileName,photoFolder,p=>setGoogleDriveProgress(Math.min(99,Math.round((done+(p/100))/total*100)),`Mengunggah foto ${i+1} dari ${total}`,`${fileName} · ${p}% untuk file ini`));if(!uploaded?.id)throw new Error('Google Drive tidak mengembalikan ID file.');
     task.record.driveFileId=uploaded.id;task.record.driveUploadedAt=new Date().toISOString();task.record.driveFolderClass=task.kind==='BUKTI TRANSFER SPP'?String(db.students.find(s=>String(s.id)===String(task.studentId))?.clas||''):'';done++;uploadedNames.push(`${task.kind}: ${fileName}`);setGoogleDriveProgress(Math.round(done/total*100),`Mengarsipkan ${i+1} dari ${total}`,`${done} dari ${total} file berhasil diunggah.`);
    }catch(e){failed.push(`${task.student||'Bukti'}: ${e.message}`);}
   }
@@ -3928,15 +3950,120 @@ async function syncGoogleDriveProofs(){
  }catch(e){gdriveStatus('Pengarsipan bukti gagal: '+e.message,true);setGoogleDriveProgress(100,'Pengarsipan gagal',e.message);showGoogleDriveResult('Pengarsipan gagal',e.message,uploadedNames.map(x=>'Berhasil: '+x).concat(failed));}
  finally{gdriveActivity(false);if(button)button.disabled=!googleDriveAccessToken;}
 }
-async function uploadBackupToDrive(){
- if(!googleDriveAccessToken){gdriveStatus('Hubungkan Google Drive terlebih dahulu.',true);return;}
- const button=document.getElementById('gdrive-backup-btn');if(button)button.disabled=true;gdriveActivity(true,'Sedang menyiapkan file Backup JSON...');
+// Sinkronisasi satu tombol: baca snapshot TERAKHIR yang benar-benar tersimpan,
+// arsipkan bukti yang belum diunggah, lalu unggah ulang snapshot JSON terbaru.
+let GDRIVE_LATEST_REMOTE_DATA=null;
+let GDRIVE_LATEST_REMOTE_FILE=null;
+function updateGoogleDriveRestoreUI(){
+ const connected=!!googleDriveAccessToken;
+ const c=document.getElementById('gdrive-restore-connection'),a=document.getElementById('gdrive-restore-account'),connect=document.getElementById('gdrive-restore-connect'),fetch=document.getElementById('gdrive-restore-fetch');
+ if(c)c.textContent=connected?'Terhubung':'Belum terhubung';if(a)a.textContent=googleDriveAccount||'-';if(connect)connect.disabled=connected;if(fetch)fetch.disabled=!connected;
+}
+function gdriveRestoreMessage(message,isError=false){const el=document.getElementById('gdrive-restore-message');if(el){el.textContent=message;el.style.background=isError?'#fff0f0':'#eef8f5';el.style.color=isError?'#a83232':'#176e65';}}
+function gdriveRestoreCell(row,value,header=false){const cell=document.createElement(header?'th':'td');cell.textContent=value==null?'—':String(value);cell.style.cssText='padding:9px 11px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;font-size:13px';row.appendChild(cell);}
+function renderGoogleDriveRestoreTables(file,data){
+ const fileBox=document.getElementById('gdrive-restore-file-table'),detailBox=document.getElementById('gdrive-restore-detail-table');if(!fileBox||!detailBox)return;
+ fileBox.innerHTML='';detailBox.innerHTML='';
+ const table=document.createElement('table');table.style.cssText='width:100%;border-collapse:collapse';const head=document.createElement('tr');['Nama File','Terakhir diperbarui','Ukuran','Jumlah Santri','Transaksi SPP','Transaksi Kas'].forEach(x=>gdriveRestoreCell(head,x,true));table.appendChild(head);
+ const row=document.createElement('tr');const size=Number(file.size||0);[file.name,new Date(file.modifiedTime||file.createdTime||Date.now()).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'}),size?((size/1024).toFixed(1)+' KB'):'—',(data.students||[]).length,(data.transactions||[]).length,(data.cashTransactions||[]).length].forEach(x=>gdriveRestoreCell(row,x));table.appendChild(row);fileBox.appendChild(table);
+ const keys=Object.keys(data).sort();const detail=document.createElement('table');detail.style.cssText='width:100%;border-collapse:collapse';const h=document.createElement('tr');['Bagian data','Jenis isi','Jumlah / nilai'].forEach(x=>gdriveRestoreCell(h,x,true));detail.appendChild(h);
+ keys.forEach(key=>{const value=data[key];let type=Array.isArray(value)?'Daftar':(value===null?'Kosong':typeof value);let count=Array.isArray(value)?value.length:(value&&typeof value==='object'?Object.keys(value).length:(value===null?'—':String(value)));const r=document.createElement('tr');gdriveRestoreCell(r,key);gdriveRestoreCell(r,type);gdriveRestoreCell(r,count);detail.appendChild(r);});detailBox.appendChild(detail);
+ const t=document.getElementById('gdrive-restore-file-time');if(t)t.textContent=new Date(file.modifiedTime||file.createdTime||Date.now()).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'});
+ const apply=document.getElementById('gdrive-restore-apply');if(apply)apply.disabled=false;
+}
+async function fetchLatestGoogleDriveData(){
+ if(!googleDriveAccessToken){gdriveRestoreMessage('Hubungkan Google Drive terlebih dahulu.',true);return;}
+ const button=document.getElementById('gdrive-restore-fetch');if(button)button.disabled=true;
+ const apply=document.getElementById('gdrive-restore-apply');if(apply)apply.disabled=true;
+ GDRIVE_LATEST_REMOTE_DATA=null;GDRIVE_LATEST_REMOTE_FILE=null;gdriveRestoreMessage('Sedang mencari File Data JSON terbaru di Google Drive...');
  try{
-  const mainFolder=await gdriveGetMainFolder(),folder=await gdriveFindOrCreateFolder('Backup Data Website',mainFolder),now=new Date(),stamp=`${String(now.getDate()).padStart(2,'0')}-${String(now.getMonth()+1).padStart(2,'0')}-${now.getFullYear()}_${String(now.getHours()).padStart(2,'0')}-${String(now.getMinutes()).padStart(2,'0')}-${String(now.getSeconds()).padStart(2,'0')}`,blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),fileName=`BACKUP_KEUANGAN_RQ_ALKHANSA_${stamp}.json`;
-  gdriveActivity(true,'Sedang mengunggah Backup JSON ke Google Drive...');setGoogleDriveProgress(0,'Mengunggah Backup JSON','Menyiapkan file backup.','backup');
-  const result=await gdriveUploadBlob(blob,fileName,folder,p=>setGoogleDriveProgress(p,'Mengunggah Backup JSON',`Progres unggah ${p}%`,'backup'));if(!result?.id)throw new Error('Google Drive tidak mengembalikan ID file.');
-  const status=document.getElementById('gdrive-sync-status');if(status)status.textContent='Backup JSON tersimpan';gdriveStatus('Backup JSON berhasil disimpan ke Google Drive: '+result.name);setGoogleDriveProgress(100,'Backup JSON selesai','File berhasil disimpan ke folder Backup Data Website.','backup');showGoogleDriveResult('Backup JSON berhasil diunggah','1 file berhasil disimpan ke Google Drive.',[`Berhasil: ${result.name}`]);
- }catch(e){gdriveStatus('Penyimpanan backup gagal: '+e.message,true);setGoogleDriveProgress(100,'Backup JSON gagal',e.message,'backup');showGoogleDriveResult('Backup JSON gagal',e.message,[]);}finally{gdriveActivity(false);if(button)button.disabled=!googleDriveAccessToken;}
+  const q="trashed=false and mimeType='application/json' and name contains 'DATA_KEUANGAN_RQ_ALKHANSA_'";
+  const result=await gdriveApi('https://www.googleapis.com/drive/v3/files?'+new URLSearchParams({q,orderBy:'modifiedTime desc',pageSize:'100',fields:'files(id,name,mimeType,size,modifiedTime,createdTime,webViewLink,parents)'}));
+  const files=result.files||[];if(!files.length)throw new Error('Belum ditemukan File Data JSON. Pastikan file pernah dikirim dari website ini dan akun Google yang digunakan sama.');
+  const latestFile=files[0];const data=await gdriveApi('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(latestFile.id)+'?alt=media');
+  if(!data||typeof data!=='object'||!Array.isArray(data.students)||!Array.isArray(data.transactions)||!Array.isArray(data.types))throw new Error('File terbaru ditemukan, tetapi struktur datanya tidak sesuai dengan database RQ Al-Khansa. Data lokal tidak diubah.');
+  if(!Array.isArray(data.cashTransactions))data.cashTransactions=[];
+  GDRIVE_LATEST_REMOTE_DATA=data;GDRIVE_LATEST_REMOTE_FILE=latestFile;renderGoogleDriveRestoreTables(latestFile,data);
+  gdriveRestoreMessage(`Berhasil mengambil data terbaru. Ditemukan ${files.length} file JSON; yang ditampilkan adalah file paling baru: ${latestFile.name}. Periksa tabel sebelum mengganti data website.`);
+ }catch(e){gdriveRestoreMessage('Gagal mengambil data: '+e.message,true);const box=document.getElementById('gdrive-restore-file-table');if(box)box.textContent=e.message;}
+ finally{if(button)button.disabled=!googleDriveAccessToken;}
+}
+function applyLatestGoogleDriveData(){
+ if(!GDRIVE_LATEST_REMOTE_DATA||!GDRIVE_LATEST_REMOTE_FILE){gdriveRestoreMessage('Ambil data Google Drive terlebih dahulu.',true);return;}
+ const ok=confirm('PERHATIAN: Data yang tersimpan pada perangkat ini akan diganti dengan data dari Google Drive. Sebaiknya unduh backup data lokal terlebih dahulu. Lanjutkan penggantian?');if(!ok)return;
+ try{const replacement=JSON.parse(JSON.stringify(GDRIVE_LATEST_REMOTE_DATA));db=replacement;storage.setItem(KEY,JSON.stringify(replacement));refresh();gdriveRestoreMessage('Berhasil! Data website sekarang menggunakan file Google Drive: '+GDRIVE_LATEST_REMOTE_FILE.name);const apply=document.getElementById('gdrive-restore-apply');if(apply)apply.disabled=true;alert('Data website berhasil diganti dengan data dari Google Drive.');}
+ catch(e){gdriveRestoreMessage('Penggantian data gagal: '+e.message,true);}
+}
+
+function readLatestSavedDatabase(){
+ const raw=storage.getItem(KEY);
+ if(!raw)throw new Error('Belum ada data tersimpan pada perangkat ini.');
+ let snapshot;
+ try{snapshot=JSON.parse(raw);}catch(e){throw new Error('Data tersimpan tidak dapat dibaca sebagai JSON.');}
+ if(!snapshot||typeof snapshot!=='object'||!Array.isArray(snapshot.students)||!Array.isArray(snapshot.transactions)||!Array.isArray(snapshot.types)){
+  throw new Error('Struktur data tersimpan tidak lengkap. Sinkronisasi dibatalkan agar tidak mengunggah data yang keliru.');
+ }
+ if(!Array.isArray(snapshot.cashTransactions))snapshot.cashTransactions=[];
+ return snapshot;
+}
+async function syncLatestDataToDrive(){
+ GDRIVE_ACTIVE_SESSION_FOLDER_ID='';
+ if(!googleDriveAccessToken){gdriveStatus('Hubungkan Google Drive terlebih dahulu.',true);return;}
+ const button=document.getElementById('gdrive-sync-all-btn');
+ if(button)button.disabled=true;
+ const resultItems=[];
+ try{
+  gdriveActivity(true,'Membaca data terbaru yang sudah tersimpan di perangkat...');
+  let latest=readLatestSavedDatabase();
+  db=latest;
+  const localSummary=`${latest.students.length} santri · ${latest.transactions.length} transaksi SPP · ${latest.cashTransactions.length} transaksi kas`;
+  resultItems.push('Data lokal terbaru dibaca: '+localSummary);
+  const status=document.getElementById('gdrive-sync-status');if(status)status.textContent='Menyinkronkan data terbaru...';
+
+  // Arsipkan bukti yang belum ada di Drive. ID file Drive disimpan kembali ke database lokal.
+  gdriveActivity(true,'Mengarsipkan bukti transfer SPP dan transaksi kas yang belum tersinkron...');
+  await syncGoogleDriveProofs();
+
+  // Baca ulang setelah arsip agar metadata driveFileId ikut masuk ke backup JSON.
+  latest=readLatestSavedDatabase();
+  db=latest;
+  const sessionFolder=await gdriveGetSessionFolder();
+  const folder=await gdriveFindOrCreateFolder('File Data JSON',sessionFolder);
+  const now=new Date();
+  const stamp=`${String(now.getDate()).padStart(2,'0')}-${String(now.getMonth()+1).padStart(2,'0')}-${now.getFullYear()}_${String(now.getHours()).padStart(2,'0')}-${String(now.getMinutes()).padStart(2,'0')}-${String(now.getSeconds()).padStart(2,'0')}`;
+  const fileName=`DATA_KEUANGAN_RQ_ALKHANSA_${stamp}.json`;
+  const blob=new Blob([JSON.stringify(latest,null,2)],{type:'application/json'});
+  gdriveActivity(true,'Mengirim File Data JSON terbaru ke Google Drive...');
+  setGoogleDriveProgress(0,'Kirim File Data JSON','Mengirim seluruh database tersimpan ke Google Drive.','backup');
+  const uploaded=await gdriveUploadBlob(blob,fileName,folder,p=>setGoogleDriveProgress(p,'Kirim File Data JSON',`Progres unggah ${p}%`,'backup'));
+  if(!uploaded?.id)throw new Error('Google Drive tidak mengembalikan ID file JSON.');
+  resultItems.push('File Data JSON berhasil dikirim: '+uploaded.name);
+  resultItems.push('Folder tujuan: '+getGoogleDriveMainFolderName()+' / '+gdriveSessionFolderName(now)+' / File Data JSON');
+  if(status)status.textContent='Sinkronisasi data terbaru berhasil';
+  gdriveStatus('Sinkronisasi selesai. Data tersimpan terbaru sudah dikirim ke Google Drive.');
+  setGoogleDriveProgress(100,'Sinkronisasi berhasil','File Data JSON terbaru berhasil dikirim ke Google Drive.','backup');
+  showGoogleDriveResult('Sinkronisasi Google Drive berhasil',`Data terbaru (${localSummary}) berhasil dicadangkan ke Google Drive.`,resultItems);
+ }catch(e){
+  const status=document.getElementById('gdrive-sync-status');if(status)status.textContent='Sinkronisasi gagal';
+  gdriveStatus('Sinkronisasi gagal: '+e.message,true);
+  setGoogleDriveProgress(100,'Sinkronisasi gagal',e.message,'backup');
+  showGoogleDriveResult('Sinkronisasi Google Drive gagal',e.message,resultItems);
+ }finally{
+  gdriveActivity(false);
+  if(button)button.disabled=!googleDriveAccessToken;
+ }
+}
+
+async function uploadBackupToDrive(){
+ GDRIVE_ACTIVE_SESSION_FOLDER_ID='';
+ if(!googleDriveAccessToken){gdriveStatus('Hubungkan Google Drive terlebih dahulu.',true);return;}
+ const button=document.getElementById('gdrive-backup-btn');if(button)button.disabled=true;gdriveActivity(true,'Sedang menyiapkan File Data JSON...');
+ try{
+  const sessionFolder=await gdriveGetSessionFolder(),folder=await gdriveFindOrCreateFolder('File Data JSON',sessionFolder),now=new Date(),stamp=`${String(now.getDate()).padStart(2,'0')}-${String(now.getMonth()+1).padStart(2,'0')}-${now.getFullYear()}_${String(now.getHours()).padStart(2,'0')}-${String(now.getMinutes()).padStart(2,'0')}-${String(now.getSeconds()).padStart(2,'0')}`,blob=new Blob([JSON.stringify(readLatestSavedDatabase(),null,2)],{type:'application/json'}),fileName=`DATA_KEUANGAN_RQ_ALKHANSA_${stamp}.json`;
+  gdriveActivity(true,'Sedang mengirim File Data JSON ke Google Drive...');setGoogleDriveProgress(0,'Mengirim File Data JSON','Menyiapkan File Data JSON.','backup');
+  const result=await gdriveUploadBlob(blob,fileName,folder,p=>setGoogleDriveProgress(p,'Mengirim File Data JSON',`Progres unggah ${p}%`,'backup'));if(!result?.id)throw new Error('Google Drive tidak mengembalikan ID file.');
+  const status=document.getElementById('gdrive-sync-status');if(status)status.textContent='File Data JSON terkirim';gdriveStatus('File Data JSON berhasil dikirim ke Google Drive: '+result.name);setGoogleDriveProgress(100,'Pengiriman File Data JSON selesai','File berhasil disimpan pada folder sesi → File Data JSON.','backup');showGoogleDriveResult('File Data JSON berhasil dikirim','1 file berhasil disimpan ke Google Drive.',[`Berhasil: ${result.name}`]);
+ }catch(e){gdriveStatus('Pengiriman File Data JSON gagal: '+e.message,true);setGoogleDriveProgress(100,'Pengiriman File Data JSON gagal',e.message,'backup');showGoogleDriveResult('Pengiriman File Data JSON gagal',e.message,[]);}finally{gdriveActivity(false);if(button)button.disabled=!googleDriveAccessToken;}
 }
 updateGoogleDriveUI();renderGoogleDriveMainFolderSetting();
 
