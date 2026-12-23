@@ -1871,21 +1871,50 @@ body.dark-mode .paid-students-section h5{color:#86efac}
 </main>
 </div>
 <script>
-// Penyimpanan aman: lindungi akses LocalStorage pada browser Android/file://.
+// Penyimpanan aman: localStorage menjadi sumber utama yang sinkron dan persisten.
+// Jangan membaca window.storage lebih dahulu: pada sejumlah host API tersebut async
+// (mengembalikan Promise), sedangkan aplikasi ini memakai pola baca/tulis sinkron.
 const __memoryStore = Object.create(null);
 const storage = {
+ persistentAvailable:false,
  getItem(key){
-  try { if(window.storage && typeof window.storage.getItem==='function'){const v=window.storage.getItem(key);if(v!==null&&v!==undefined)return v;} } catch(e){}
-  try { const v=window.localStorage.getItem(key);if(v!==null)return v; } catch(e){}
+  try {
+   const v=window.localStorage.getItem(key);
+   if(v!==null){this.persistentAvailable=true;return v;}
+  } catch(e){}
+  // Kompatibilitas hanya untuk host lama yang benar-benar sinkron. Promise diabaikan.
+  try {
+   if(window.storage && typeof window.storage.getItem==='function'){
+    const v=window.storage.getItem(key);
+    if(v && typeof v.then==='function')return __memoryStore[key]??null;
+    if(v!==null&&v!==undefined)return v;
+   }
+  } catch(e){}
   return __memoryStore[key]??null;
  },
  setItem(key,value){
-  const v=String(value);__memoryStore[key]=v;let saved=false;
-  try { if(window.storage && typeof window.storage.setItem==='function'){window.storage.setItem(key,v);saved=true;} } catch(e){}
-  try { window.localStorage.setItem(key,v);saved=true; } catch(e){}
-  if(!saved)console.warn('Penyimpanan permanen tidak tersedia; data hanya tersimpan selama sesi ini.');
+  const v=String(value);__memoryStore[key]=v;
+  try { window.localStorage.setItem(key,v);this.persistentAvailable=true;return true; }
+  catch(e) { console.warn('localStorage gagal menyimpan:',e); }
+  // Jangan menganggap operasi async berhasil: aplikasi belum menunggu Promise-nya.
+  try {
+   if(window.storage && typeof window.storage.setItem==='function'){
+    const result=window.storage.setItem(key,v);
+    if(result && typeof result.then==='function'){
+     result.catch?.(e=>console.warn('Penyimpanan host gagal:',e));
+     return false;
+    }
+    this.persistentAvailable=true;return true;
+   }
+  } catch(e) { console.warn('Penyimpanan host gagal:',e); }
+  console.warn('Penyimpanan permanen tidak tersedia; data hanya tersimpan selama sesi ini.');
+  return false;
  },
- removeItem(key){delete __memoryStore[key];try{if(window.storage&&typeof window.storage.removeItem==='function')window.storage.removeItem(key);}catch(e){}try{window.localStorage.removeItem(key);}catch(e){}}
+ removeItem(key){
+  delete __memoryStore[key];
+  try{window.localStorage.removeItem(key);}catch(e){}
+  try{if(window.storage&&typeof window.storage.removeItem==='function'){const r=window.storage.removeItem(key);if(r&&typeof r.then==='function')r.catch?.(()=>{});}}catch(e){}
+ }
 };
 window.addEventListener('error', e=>{ console.error('SPP error:',e.error||e.message); });
 window.addEventListener('unhandledrejection', e=>{ console.error('SPP async error:',e.reason); });
@@ -1924,23 +1953,24 @@ function setPaymentAmount(n){let el=document.getElementById('p-amount');el.value
 function adjustCashAmount(multiplier){let el=document.getElementById('cash-amount'),n=parseMoney(el.value);if(!n){alert('Masukkan angka terlebih dahulu.');el.focus();return}el.value=String(n*multiplier);formatMoneyInput(el);updateAmountWords('cash-amount')}
 
 // Pengaman migrasi: jangan pernah mengosongkan database lokal saat membuka versi ini.
+let DB_LOAD_FAILED=false;
 const CLEAN_VERSION='rqalkhansa_clean_v1';
 if(storage.getItem(CLEAN_VERSION)!=='done')storage.setItem(CLEAN_VERSION,'preserved-existing-data');
 let db=load();
 // Memasukkan daftar santri resmi RQ Al-Khansa satu kali, tanpa membuat transaksi contoh.
 const ROSTER_VERSION='rqalkhansa_roster_20261202_v1';
-if(storage.getItem(ROSTER_VERSION)!=='done' && db.students.length===0){
+if(!DB_LOAD_FAILED && storage.getItem(ROSTER_VERSION)!=='done' && db.students.length===0){
  const officialRoster = [{"id": "e0395154-dc7e-4a65-990e-51652dd7e88c", "name": "R. Tsabit Arsakha Mahdan", "date": "", "clas": "Abu Ubaidah", "teacher": "Ustadz Sidik", "fee": 0, "status": "Aktif"}, {"id": "3246a65f-f232-4f81-8e87-6b63cfee8591", "name": "Farid Nahra Rafihi Dayat", "date": "", "clas": "Abu Ubaidah", "teacher": "Ustadz Sidik", "fee": 0, "status": "Aktif"}, {"id": "d4dc8314-8b9b-4e85-bc4a-a5bb970d76e1", "name": "Muhammad Bilal Faherzi", "date": "", "clas": "Abu Ubaidah", "teacher": "Ustadz Sidik", "fee": 0, "status": "Aktif"}, {"id": "bf1c70de-bec1-460d-aae8-487977915f2d", "name": "Satrio Abdul Jalil", "date": "", "clas": "Abu Ubaidah", "teacher": "Ustadz Sidik", "fee": 0, "status": "Aktif"}, {"id": "822812ca-0f99-4be5-a0cf-b82dc0584583", "name": "Muhamad Zaid Khairul Ihsan", "date": "", "clas": "Abu Ubaidah", "teacher": "Ustadz Sidik", "fee": 0, "status": "Aktif"}, {"id": "ced45f8a-8efd-4a57-9560-e9a782e00f64", "name": "Riski Agung Zaki Hidayat", "date": "", "clas": "Abu Ubaidah", "teacher": "Ustadz Sidik", "fee": 0, "status": "Aktif"}, {"id": "7742f6fd-a2f1-4304-b4d8-0eec4b882c50", "name": "Arsya Altan Mutaqi", "date": "", "clas": "Abu Ubaidah", "teacher": "Ustadz Sidik", "fee": 0, "status": "Aktif"}, {"id": "7585c945-13ed-4a41-a47e-5e6de5427c71", "name": "Muhammad Irsyad Dirgantara", "date": "", "clas": "Abu Ubaidah", "teacher": "Ustadz Sidik", "fee": 0, "status": "Aktif"}, {"id": "f250d1cd-6e89-4db3-aeb4-db66a3aac150", "name": "Ahmad Khalafi Aulia", "date": "", "clas": "Abu Ubaidah", "teacher": "Ustadz Sidik", "fee": 0, "status": "Aktif"}, {"id": "6e46d06a-35ba-49d8-981c-47751fae1ea3", "name": "Abdurrahman Malik Ibrahim", "date": "", "clas": "Abu Ubaidah", "teacher": "Ustadz Sidik", "fee": 0, "status": "Aktif"}, {"id": "96e65072-c2a8-4dd4-9fe8-b4cc94e74af7", "name": "Muhammad Syafiq Ibrahim", "date": "", "clas": "Abu Ubaidah", "teacher": "Ustadz Sidik", "fee": 0, "status": "Aktif"}, {"id": "7de6b3bc-5a22-4ed8-b807-0a018e7a5ed6", "name": "Nabila Azalia Putri Aquilla", "date": "", "clas": "Abu Ubaidah", "teacher": "Ustadz Sidik", "fee": 0, "status": "Aktif"}, {"id": "904a6d9d-f4aa-4246-9632-fa87a1e595fa", "name": "Marsha Adeeva Mezaluna", "date": "", "clas": "Abu Ubaidah", "teacher": "Ustadz Sidik", "fee": 0, "status": "Aktif"}, {"id": "f50a9ab7-2010-43bd-a544-16f6f78c48e0", "name": "Haura Hanindya", "date": "", "clas": "Abu Ubaidah", "teacher": "Ustadz Sidik", "fee": 0, "status": "Aktif"}, {"id": "e2043608-6427-4158-ab54-a52a4178542d", "name": "Riska Zakiyah Hidayat", "date": "", "clas": "Abu Ubaidah", "teacher": "Ustadz Sidik", "fee": 0, "status": "Aktif"}, {"id": "25a0a867-adcc-4aca-a520-7158ca978dbe", "name": "Zarina Azzakia Putri Siwi", "date": "", "clas": "Abu Ubaidah", "teacher": "Ustadz Sidik", "fee": 0, "status": "Aktif"}, {"id": "b42440ca-f74b-4bd6-97d4-88058325643a", "name": "Randu Putra Bulian", "date": "", "clas": "Abu Ubaidah", "teacher": "Ustadz Sidik", "fee": 0, "status": "Aktif"}, {"id": "b74181ae-3ecd-4169-b54d-f00d522e8b43", "name": "Alesha Assyabiya", "date": "", "clas": "Zubair bin Awwam", "teacher": "Ustadz Sidik", "fee": 0, "status": "Aktif"}, {"id": "2395bb22-b2f5-41ec-9069-dab2eaaa3eaf", "name": "Almira Azzalea", "date": "", "clas": "Zubair bin Awwam", "teacher": "Ustadz Sidik", "fee": 0, "status": "Aktif"}, {"id": "a7a956b8-7b4b-411c-abf9-91a550c415bb", "name": "Alya Zahirah", "date": "", "clas": "Zubair bin Awwam", "teacher": "Ustadz Sidik", "fee": 0, "status": "Aktif"}, {"id": "63c52bc8-2f6b-4524-b5b9-a330d43c40b5", "name": "Calista Naura Salsabila", "date": "", "clas": "Zubair bin Awwam", "teacher": "Ustadz Sidik", "fee": 0, "status": "Aktif"}, {"id": "ea2e5dbb-63ff-4c0b-9640-9076039a5ee1", "name": "Yumna Kamidia Rinjani", "date": "", "clas": "Zubair bin Awwam", "teacher": "Ustadz Sidik", "fee": 0, "status": "Aktif"}, {"id": "af924dec-9523-46be-ac05-4193816cdde0", "name": "Muhammad Auris Hilmi Ilham", "date": "", "clas": "Ali bin Abi Thalib", "teacher": "Ustadz Sidik", "fee": 0, "status": "Aktif"}, {"id": "a4791e62-9e60-42d4-94b8-86aef989d3e3", "name": "Ahsan Ruzain Ramadhan", "date": "", "clas": "Ali bin Abi Thalib", "teacher": "Ustadz Sidik", "fee": 0, "status": "Aktif"}, {"id": "b571bca3-78de-407a-b119-56005be5450b", "name": "Ihsan Hamizan Ramadhan", "date": "", "clas": "Ali bin Abi Thalib", "teacher": "Ustadz Sidik", "fee": 0, "status": "Aktif"}, {"id": "b0fa9431-744d-4c2d-86c0-d092e6cb5c7d", "name": "Muhammad Yusuf Wiranatanagara", "date": "", "clas": "Ali bin Abi Thalib", "teacher": "Ustadz Sidik", "fee": 0, "status": "Aktif"}, {"id": "0c93230d-7633-4c4a-b2b8-a8c743468ab2", "name": "Alzam Irawan", "date": "", "clas": "Utsman bin Affan", "teacher": "Ustadz Sidik", "fee": 0, "status": "Aktif"}, {"id": "0fc47086-30cf-4cb4-92e9-3a770117fa4f", "name": "Fathir Santosa", "date": "", "clas": "Utsman bin Affan", "teacher": "Ustadz Sidik", "fee": 0, "status": "Aktif"}, {"id": "5691301b-1911-4f3c-8559-9b2c18fa078a", "name": "Qianno Kenzie Hamizan", "date": "", "clas": "Utsman bin Affan", "teacher": "Ustadz Sidik", "fee": 0, "status": "Aktif"}, {"id": "45d272c3-a235-4c9f-a65d-be9307b02ce6", "name": "Muhamad Yudanta Irham", "date": "", "clas": "Utsman bin Affan", "teacher": "Ustadz Sidik", "fee": 0, "status": "Aktif"}, {"id": "76706e35-b058-4949-8ee5-31f991b6a2a7", "name": "Alfatih Ahmad Badawi", "date": "", "clas": "Abdurrahman", "teacher": "Ustadz Sidik", "fee": 0, "status": "Aktif"}, {"id": "22369864-0d64-4a4b-ad1b-6044ebdeeac8", "name": "Atthar Raffasya Alghifari", "date": "", "clas": "Abdurrahman", "teacher": "Ustadz Sidik", "fee": 0, "status": "Aktif"}, {"id": "9121f237-0e55-4a42-b7e0-06fbf6f9dc34", "name": "Muhammad Atthaya Azka", "date": "", "clas": "Abdurrahman", "teacher": "Ustadz Sidik", "fee": 0, "status": "Aktif"}, {"id": "8a295e8d-e659-42e4-b989-0bc7eade92da", "name": "Muhammad Rasyidd Albarr", "date": "", "clas": "Abdurrahman", "teacher": "Ustadz Sidik", "fee": 0, "status": "Aktif"}, {"id": "5c76339a-a21f-4eed-b20d-e82a24648e92", "name": "Muhammad Tristan Arka Santosa", "date": "", "clas": "Abdurrahman", "teacher": "Ustadz Sidik", "fee": 0, "status": "Aktif"}, {"id": "9f4cf880-23d1-46f2-876b-61d5d781ddd8", "name": "Khanza Almira", "date": "", "clas": "Abdurrahman", "teacher": "Ustadz Sidik", "fee": 0, "status": "Aktif"}, {"id": "14fe7d3c-d093-4eb1-83f6-3cf67207bce8", "name": "Keenan Arkana Ramadhan Setiawan", "date": "", "clas": "Abdurrahman", "teacher": "Ustadz Sidik", "fee": 0, "status": "Aktif"}, {"id": "5f0c3cc6-edca-4079-aa61-60d1da3c6c6c", "name": "Defrand Augustav Muttaqin", "date": "", "clas": "Abdurrahman", "teacher": "Ustadz Sidik", "fee": 0, "status": "Aktif"}, {"id": "2b2bef54-521e-47a0-97a4-6734c94ca810", "name": "Naufal Giebran Jayadi", "date": "", "clas": "Abdurrahman", "teacher": "Ustadz Sidik", "fee": 0, "status": "Aktif"}, {"id": "73d30211-0403-4118-94ef-df05ac721a15", "name": "Sabran Nur Awal", "date": "", "clas": "Abdurrahman", "teacher": "Ustadz Sidik", "fee": 0, "status": "Aktif"}, {"id": "d3a074ec-76b1-4f90-86e0-a78884c185c6", "name": "Muhammad Gibran Adyastha", "date": "", "clas": "Abdurrahman", "teacher": "Ustadz Sidik", "fee": 0, "status": "Aktif"}, {"id": "788c0c71-60fb-45e5-a90c-db826ba73914", "name": "Praditya Putra Dwita", "date": "", "clas": "Abdurrahman", "teacher": "Ustadz Sidik", "fee": 0, "status": "Aktif"}, {"id": "5847851b-d159-4fa9-8edd-71673d7092b7", "name": "Afiqa Misha Shafan", "date": "", "clas": "Bilal bin Rabah", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}, {"id": "4ab9b71b-8d35-4eac-8f7b-b464f4499358", "name": "Alifiandra Ahmad Hudaya", "date": "", "clas": "Bilal bin Rabah", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}, {"id": "600cd9e2-c5b1-437b-a7f5-18fbd537ad0a", "name": "Aqilah Rizky Hardiyansyah", "date": "", "clas": "Bilal bin Rabah", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}, {"id": "6f01817e-8ac6-45f3-bbea-a49dc1aeecfe", "name": "Dilara Adrena Ramadhani", "date": "", "clas": "Bilal bin Rabah", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}, {"id": "ed49cc5d-7b41-4760-971c-0ddea09df24c", "name": "Hanif Rafisqi Arfadhia", "date": "", "clas": "Bilal bin Rabah", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}, {"id": "87fe8357-f985-473f-b9d3-af46820ec023", "name": "Kahfi Ibadurrahman", "date": "", "clas": "Bilal bin Rabah", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}, {"id": "20550698-6373-461d-8f22-7b8539cceb45", "name": "Lujayn Syua Izora", "date": "", "clas": "Bilal bin Rabah", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}, {"id": "0ef35dee-1986-4624-898e-d848c15d8228", "name": "Muhammad Ibrohim Syahreza", "date": "", "clas": "Bilal bin Rabah", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}, {"id": "e23cb941-86e6-4b38-bda1-86e1814ff7d3", "name": "Muhammad Zein Izz", "date": "", "clas": "Bilal bin Rabah", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}, {"id": "aa99135f-2bd2-4007-8d76-0149ca366ebb", "name": "Putra Haziq Ramadhan Mayerza", "date": "", "clas": "Bilal bin Rabah", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}, {"id": "ef5f3032-769f-4517-bdce-2aabae35c97a", "name": "Rafka Wijdan Guntoro", "date": "", "clas": "Bilal bin Rabah", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}, {"id": "aa96b11d-48c9-45ef-9575-4711d7d81d9c", "name": "Syahda Nur Maulida", "date": "", "clas": "Bilal bin Rabah", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}, {"id": "af1fb5a7-53e0-4cc9-be55-a338c7744e29", "name": "Yumna Azkadina", "date": "", "clas": "Bilal bin Rabah", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}, {"id": "47eb95d1-33f5-4555-bfa5-4e502231ab44", "name": "Zaid Aflahul Mubarok", "date": "", "clas": "Bilal bin Rabah", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}, {"id": "c3592be8-a786-4b1c-aeab-4b2569158790", "name": "Althaffatan Amsyar", "date": "", "clas": "Fatimah Azzahra", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}, {"id": "3ec97507-ba15-402e-a513-e92acc19511a", "name": "Anggun Ramania Martin", "date": "", "clas": "Fatimah Azzahra", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}, {"id": "b9e070b3-d71d-4420-b03f-1f6e40452e6f", "name": "Argantara Tsaqib Rabbani S", "date": "", "clas": "Fatimah Azzahra", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}, {"id": "52f5c8eb-343d-459b-a8c0-75e8fb0db3fc", "name": "Elmira Davina Ariesty", "date": "", "clas": "Fatimah Azzahra", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}, {"id": "270651b4-65e3-4694-813b-0a4635bd8bc6", "name": "Hevanika Zhafira Adrinof", "date": "", "clas": "Fatimah Azzahra", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}, {"id": "114026fe-8a3c-4f06-99bd-cce2a3f8cfac", "name": "Iffa Astila Rahma", "date": "", "clas": "Fatimah Azzahra", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}, {"id": "e07e5ed9-9e38-4e24-97dc-a4691c7847e8", "name": "Nurhalimah", "date": "", "clas": "Fatimah Azzahra", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}, {"id": "8dd66ca2-fed9-4a1e-b49e-28e7b4d33798", "name": "Rayya Fakhra Falisha", "date": "", "clas": "Fatimah Azzahra", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}, {"id": "4236d832-190b-4078-8fe2-5879384f2743", "name": "Reyna Fazilatun Nisa", "date": "", "clas": "Fatimah Azzahra", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}, {"id": "082f99ef-5529-44f0-93a8-2eea2a0889bc", "name": "Salsabila Azzahra", "date": "", "clas": "Fatimah Azzahra", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}, {"id": "e3731456-b1bf-4d7c-9d05-445be479a14b", "name": "Yasif Abqory", "date": "", "clas": "Fatimah Azzahra", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}, {"id": "77791e23-4c1d-47a2-beb1-4c126c5e0856", "name": "Yasmin Naura Jamilah", "date": "", "clas": "Fatimah Azzahra", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}, {"id": "010e3bf2-15ec-4b8a-a176-e314b57cbd85", "name": "Yura Laksamana Semeru", "date": "", "clas": "Fatimah Azzahra", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}, {"id": "b109d76d-ccf1-45bb-ba16-5deb00404b41", "name": "Zidan Dirga Pratama Alamsyah", "date": "", "clas": "Fatimah Azzahra", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}, {"id": "7a755b04-02b4-42da-af70-5687b2e84e89", "name": "Arsenio Yusuf Wijaya", "date": "", "clas": "Abu Bakr Sore", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}, {"id": "a2eb2b0e-fefb-4fc3-b938-f6aed64deff2", "name": "Azkayra Zalea Yusuf Wijaya", "date": "", "clas": "Abu Bakr Sore", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}, {"id": "b8b7551d-844b-49fe-bc1a-356ac41802b1", "name": "Faris Rayyan Al fatih", "date": "", "clas": "Abu Bakr Sore", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}, {"id": "bde5a211-8ab2-4a91-b344-bcec9aa8d8f6", "name": "Haizam Irawan", "date": "", "clas": "Abu Bakr Sore", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}, {"id": "8a0edc42-3603-4563-bfca-add687fc4803", "name": "Inara Azkadina", "date": "", "clas": "Abu Bakr Sore", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}, {"id": "0291cdd3-dc7a-4308-b1e6-5a3b1f984f32", "name": "Muhammad Jibril Al jawsyan Kabir", "date": "", "clas": "Abu Bakr Sore", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}, {"id": "4fb7c69e-3ed6-40df-a4fe-f5fdd0bd0e3c", "name": "Jovita Shaqueena Nismara", "date": "", "clas": "Abu Bakr Sore", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}, {"id": "fda83db6-2849-4d71-88b2-cdd026c6a0fe", "name": "Zafran Malik Abdullah", "date": "", "clas": "Abu Bakr Sore", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}, {"id": "99780860-90a9-4224-8085-541e4c5fc822", "name": "Aghisni Shaqueena Hasim", "date": "", "clas": "Hamzah", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}, {"id": "9df29b8e-cd79-4be4-98df-bd144a29b9e6", "name": "Anindya Rahmadina Putri Siwi", "date": "", "clas": "Hamzah", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}, {"id": "43656ed9-4349-4f43-a6d2-ab4b7356d184", "name": "Arkhan Salman Al-farisi", "date": "", "clas": "Hamzah", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}, {"id": "c8bf6d92-5078-4d98-a86b-b345d0cfe048", "name": "Fathan Halim", "date": "", "clas": "Hamzah", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}, {"id": "ecc493f6-e5f9-4c38-af8f-ee8d3eb57313", "name": "Gaitsa Tanzela Mahdan", "date": "", "clas": "Hamzah", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}, {"id": "77429d12-5dde-4352-8074-f687539c29f1", "name": "Kenziko San Andrelie", "date": "", "clas": "Hamzah", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}, {"id": "baf26db1-9b2f-4919-b20e-4f665307e104", "name": "Muhammad Dzaky Halim", "date": "", "clas": "Hamzah", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}, {"id": "f02792ca-342e-40ba-8ca7-80176bdb2d4f", "name": "Novia Alika Juventia", "date": "", "clas": "Hamzah", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}, {"id": "e2c7f108-164f-4d3a-99ea-ae21aae71bb0", "name": "Radhiya Muhammad Rafaizan", "date": "", "clas": "Hamzah", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}, {"id": "642b4bcb-5b68-439f-9139-d0be686f1e10", "name": "Rianti Khairina Sheza", "date": "", "clas": "Hamzah", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}, {"id": "5a86f84f-62c7-4ea0-816d-4f8a120356bd", "name": "Sakura Nadia Zuhastasi", "date": "", "clas": "Hamzah", "teacher": "Ustadzah Mega", "fee": 0, "status": "Aktif"}];
  db.students=officialRoster;
  save();
  storage.setItem(ROSTER_VERSION,'done');
-} else if(storage.getItem(ROSTER_VERSION)!=='done' && db.students.length>0){
+} else if(!DB_LOAD_FAILED && storage.getItem(ROSTER_VERSION)!=='done' && db.students.length>0){
  // Jangan menimpa data santri yang sudah ada di perangkat.
  storage.setItem(ROSTER_VERSION,'skipped-existing-data');
 }
 // Migrasi satu kali: tetapkan tanggal masuk dan nominal SPP standar untuk seluruh santri yang sudah ada.
 const STUDENT_DEFAULTS_VERSION='rqalkhansa_student_defaults_20261203_v2';
-if(storage.getItem(STUDENT_DEFAULTS_VERSION)!=='done'){
+if(!DB_LOAD_FAILED && storage.getItem(STUDENT_DEFAULTS_VERSION)!=='done'){
  db.students=db.students.map(s=>({...s,date:'2026-12-01',fee:100000}));
  save();
  storage.setItem(STUDENT_DEFAULTS_VERSION,'done');
@@ -1955,11 +1985,23 @@ function load(){
  const empty={students:[],transactions:[],types:['SPP Bulanan','Uang Pendaftaran','Infaq','Buku','Donasi'],settings:{name:'Rumah Quran Al-Khansa',sub:'Kartu Pembayaran SPP Santri'},cashTransactions:[],cashOpening:0,cashDescriptions:defaultCashDescriptions(),groceryItems:['Beras','Minyak goreng','Telur','Gula','Sarden'].map(name=>({name,active:true}))};
  try {
   const raw=storage.getItem(KEY); if(!raw)return empty;
-  const value=JSON.parse(raw); if(!value||typeof value!=='object'||Array.isArray(value))return empty;
-  return {...empty,...value,students:Array.isArray(value.students)?value.students:[],transactions:Array.isArray(value.transactions)?value.transactions:[],types:Array.isArray(value.types)?value.types:empty.types,cashTransactions:Array.isArray(value.cashTransactions)?value.cashTransactions:[],settings:value.settings&&typeof value.settings==='object'?{...empty.settings,...value.settings}:empty.settings,cashOpening:Number.isFinite(Number(value.cashOpening))?Number(value.cashOpening):0};
- } catch(e){ console.error('Database rusak/tidak terbaca; gunakan struktur kosong sementara.',e); return empty; }
+  const value=JSON.parse(raw);
+  if(!value||typeof value!=='object'||Array.isArray(value)||!Array.isArray(value.students)||!Array.isArray(value.transactions)||!Array.isArray(value.types)){
+   throw new Error('Struktur database lokal tidak lengkap. Data lama tidak akan ditimpa otomatis.');
+  }
+  return {...empty,...value,students:value.students,transactions:value.transactions,types:value.types,cashTransactions:Array.isArray(value.cashTransactions)?value.cashTransactions:[],settings:value.settings&&typeof value.settings==='object'?{...empty.settings,...value.settings}:empty.settings,cashOpening:Number.isFinite(Number(value.cashOpening))?Number(value.cashOpening):0};
+ } catch(e){
+  DB_LOAD_FAILED=true;
+  console.error('Database lokal gagal dibaca. Data tidak ditimpa dengan database kosong.',e);
+  setTimeout(()=>showAppNotice('Data lokal tidak terbaca','Aplikasi menahan proses pengisian data awal agar data lama tidak tertimpa. Buka menu Pulihkan Data dan ambil backup JSON terbaru dari Google Drive.'),300);
+  return empty;
+ }
 }
-function save(){storage.setItem(KEY,JSON.stringify(db));refresh()}
+function save(){
+ const ok=storage.setItem(KEY,JSON.stringify(db));
+ if(!ok)console.warn('Peringatan: perubahan belum terjamin tersimpan permanen pada perangkat ini.');
+ refresh();
+}
 if(!Array.isArray(db.types))db.types=['SPP Bulanan','Uang Pendaftaran','Infaq','Buku','Donasi'];
 db.types=db.types.filter(t=>String(t).trim().toLowerCase()!=='lain-lain');
 ['Buku','Donasi'].forEach(t=>{if(!db.types.includes(t))db.types.push(t)});
@@ -4137,6 +4179,7 @@ db.students=db.students.filter(x=>x&&typeof x==='object'&&x.id&&x.name).map(x=>(
 db.transactions=db.transactions.filter(x=>x&&typeof x==='object'&&x.studentId).map(x=>({...x,amount:Number(x.amount)||0,date:String(x.date||''),period:String(x.period||''),type:String(x.type||'SPP Bulanan'),method:String(x.method||'Cash')}));
 db.cashTransactions=db.cashTransactions.filter(x=>x&&typeof x==='object'&&x.id).map(x=>({...x,amount:Number(x.amount)||0,date:String(x.date||''),description:String(x.description||''),direction:x.direction==='out'?'out':'in'}));
 fillPeriods();refresh();updatePaymentMethodStyle();
+if(!storage.persistentAvailable){setTimeout(()=>showAppNotice('Penyimpanan perangkat belum terdeteksi','Jangan input atau mengubah data dulu. Browser tidak mengonfirmasi penyimpanan permanen. Buka situs melalui alamat GitHub Pages yang sama dan pastikan izin penyimpanan situs aktif.'),500);}
 startBackupScheduler();
 
 function quickScrollTop(){
