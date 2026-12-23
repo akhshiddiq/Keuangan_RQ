@@ -449,6 +449,12 @@ table{border-collapse:collapse;width:100%;font-size:12px}th{text-align:left;colo
 .cash-input-clear.visible{display:flex}
 .cash-input-clear:hover{background:#dce6ed;color:#172b3d}
 #cash-amount-wrap .cash-input-clear{top:24px}
+.cash-number-pad{display:grid;grid-template-columns:repeat(3,minmax(54px,76px));gap:8px;margin-top:12px;max-width:244px}
+.cash-number-pad button{min-height:44px;border:1px solid var(--line,#d6dee6);border-radius:9px;background:var(--card,#fff);color:var(--text,#263747);font-size:18px;font-weight:700;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.cash-number-pad button:active{transform:scale(.97);background:var(--primary,#176e65);color:#fff}
+.cash-number-pad .cash-number-zero{grid-column:1/3}
+.cash-number-pad .cash-number-delete{background:#f1eeee;color:#9b3030}
+@media(max-width:480px){.cash-number-pad{grid-template-columns:repeat(3,minmax(58px,1fr));max-width:100%}.cash-number-pad button{min-height:48px}}
 #cash-description-suggestions{display:none;position:absolute;left:0;right:0;top:calc(100% + 5px);z-index:5000;max-height:230px;overflow-y:auto;overscroll-behavior:contain;background:#fff;border:1px solid #cbd8e2;border-radius:12px;box-shadow:0 10px 24px rgba(20,45,70,.16)}
 #cash-description-suggestions.open{display:block}
 .cash-description-option{display:block;width:100%;padding:12px 14px;text-align:left;border:0;border-bottom:1px solid #edf1f4;background:#fff;color:#263747;font-size:15px;line-height:1.4;cursor:pointer;white-space:normal}
@@ -1661,7 +1667,14 @@ body.dark-mode .paid-students-section h5{color:#86efac}
      <div class="field"><label>Nominal (Rp)</label><div id="cash-amount-wrap"><input id="cash-amount" type="text" inputmode="numeric" autocomplete="off" required placeholder="Rp0"><button class="cash-input-clear" id="cash-amount-clear" type="button" aria-label="Hapus nominal" onclick="clearCashInput('cash-amount')">×</button></div>
       <div id="cash-amount-words" class="amount-words" aria-live="polite">(Nol Rupiah)</div>
       <div class="quick-amounts"><button type="button" class="quick-amount" onclick="adjustCashAmount(100)">+00</button><button type="button" class="quick-amount" onclick="adjustCashAmount(1000)">+000</button></div>
-      <small style="color:#718092">Ketik angka, lalu gunakan +00 atau +000 untuk menambahkan nol.</small>
+      <div class="cash-number-pad" role="group" aria-label="Tombol angka nominal kas">
+       <button type="button" onclick="appendCashDigit('1')">1</button><button type="button" onclick="appendCashDigit('2')">2</button><button type="button" onclick="appendCashDigit('3')">3</button>
+       <button type="button" onclick="appendCashDigit('4')">4</button><button type="button" onclick="appendCashDigit('5')">5</button><button type="button" onclick="appendCashDigit('6')">6</button>
+       <button type="button" onclick="appendCashDigit('7')">7</button><button type="button" onclick="appendCashDigit('8')">8</button><button type="button" onclick="appendCashDigit('9')">9</button>
+       <button type="button" class="cash-number-zero" onclick="appendCashDigit('0')">0</button>
+       <button type="button" class="cash-number-delete" onclick="removeCashDigit()" aria-label="Hapus satu angka terakhir">⌫</button>
+      </div>
+      <small style="color:#718092">Nominal bisa diketik melalui keyboard atau menggunakan tombol angka di atas.</small>
       </div>
      <div class="field full"><label>Bukti Transfer / Bukti Pembelian (gambar)</label><input id="cash-proof" type="file" accept="image/*"><small style="color:var(--muted)">Unggah foto atau gambar bukti. Bukti akan tersimpan bersama transaksi dan masuk ke arsip sesuai bulan tanggal transaksi.</small><div id="cash-proof-preview" style="margin-top:8px"></div></div>
     </div><div class="toolbar" style="margin-top:15px"><button class="btn" type="submit">Simpan Transaksi Kas</button><button class="btn secondary" type="reset">Kosongkan</button></div></form>
@@ -1951,6 +1964,17 @@ function formatMoneyInput(el){let n=parseMoney(el.value);el.value=n?rupiah(n):''
 function attachMoneyInput(id){let el=document.getElementById(id);if(!el)return;el.addEventListener('focus',()=>el.value=String(parseMoney(el.value)||''));el.addEventListener('input',()=>{el.value=el.value.replace(/[^\d]/g,'');updateAmountWords(id);syncCashClearButtons()});el.addEventListener('blur',()=>{formatMoneyInput(el);updateAmountWords(id);syncCashClearButtons()});updateAmountWords(id);syncCashClearButtons()}
 function setPaymentAmount(n){let el=document.getElementById('p-amount');el.value=String(n);formatMoneyInput(el);updateAmountWords('p-amount')}
 function adjustCashAmount(multiplier){let el=document.getElementById('cash-amount'),n=parseMoney(el.value);if(!n){alert('Masukkan angka terlebih dahulu.');el.focus();return}el.value=String(n*multiplier);formatMoneyInput(el);updateAmountWords('cash-amount')}
+function appendCashDigit(digit){
+ const el=document.getElementById('cash-amount');if(!el||!/^[0-9]$/.test(String(digit)))return;
+ const current=String(parseMoney(el.value)||'');
+ const next=(current+String(digit)).replace(/^0+(?=\\d)/,'');
+ if(next.length>15){alert('Nominal terlalu besar.');return}
+ el.value=next;updateAmountWords('cash-amount');syncCashClearButtons();el.focus();
+}
+function removeCashDigit(){
+ const el=document.getElementById('cash-amount');if(!el)return;
+ el.value=String(parseMoney(el.value)||'').slice(0,-1);updateAmountWords('cash-amount');syncCashClearButtons();el.focus();
+}
 
 // Pengaman migrasi: jangan pernah mengosongkan database lokal saat membuka versi ini.
 let DB_LOAD_FAILED=false;
