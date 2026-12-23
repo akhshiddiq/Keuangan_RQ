@@ -2249,7 +2249,7 @@ document.querySelectorAll('.nav-group-toggle').forEach(btn=>btn.addEventListener
    tertutup pada kunjungan awal website. */
 setAllNavigationGroups(false);
 
-document.getElementById('today').textContent=now.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+document.getElementById('today').textContent=formatPaymentDate(iso(now));
 
 function getSelectedPaymentPeriods(){
  return [...document.querySelectorAll('#payment-period-choices input[name="payment-period"]:checked')].map(el=>el.value);
@@ -2532,12 +2532,15 @@ function resetPaymentStudentRows(){
 
 function formatPaymentDate(isoDate){
  if(!isoDate)return '';
- const [y,m,d]=isoDate.split('-').map(Number);
- if(!y||!m||!d)return '';
+ const raw=String(isoDate).trim();
+ const match=raw.match(/^(\\d{4})[-/](\\d{1,2})[-/](\\d{1,2})/);
+ if(!match)return raw;
+ const y=Number(match[1]),m=Number(match[2]),d=Number(match[3]);
+ if(!y||m<1||m>12||d<1||d>31)return raw;
  const date=new Date(y,m-1,d);
- const dayNames=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+ const dayNames=['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
  const shortMonths=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
- return `${dayNames[date.getDay()]}, ${d} ${shortMonths[m-1]} ${y}`;
+ return `${dayNames[date.getDay()]}, ${String(d).padStart(2,'0')} - ${shortMonths[m-1]} - ${String(y).slice(-2)}`;
 }
 function syncPaymentDateDisplay(){
  const source=document.getElementById('p-date'),display=document.getElementById('p-date-display');
@@ -2758,7 +2761,7 @@ async function copyWAReport(){
  }
 }
 
-function renderTransactions(){let q=(document.getElementById('search-trans')?.value||'').toLowerCase(),m=document.getElementById('filter-month')?.value||'',method=document.getElementById('filter-method')?.value||'';let a=db.transactions.filter(t=>studentName(t.studentId).toLowerCase().includes(q)&&(!m||t.period===m)&&(!method||t.method===method)).sort((a,b)=>b.date.localeCompare(a.date));document.getElementById('trans-table').innerHTML=a.map(t=>`<tr><td>${esc(t.date)}</td><td>${esc(studentName(t.studentId))}</td><td>${esc(periodName(t.period))}</td><td>${esc(t.type)}</td><td>${esc(t.method)}</td><td>${rupiah(t.amount)}</td><td>${t.proof?`<button class="btn small secondary" onclick="viewProof('${t.id}')">Lihat</button>`:'-'}</td><td><button class="btn small danger" onclick="deleteTransaction('${t.id}')">Hapus</button></td></tr>`).join('')||'<tr><td colspan="8" class="empty">Belum ada transaksi.</td></tr>'}
+function renderTransactions(){let q=(document.getElementById('search-trans')?.value||'').toLowerCase(),m=document.getElementById('filter-month')?.value||'',method=document.getElementById('filter-method')?.value||'';let a=db.transactions.filter(t=>studentName(t.studentId).toLowerCase().includes(q)&&(!m||t.period===m)&&(!method||t.method===method)).sort((a,b)=>b.date.localeCompare(a.date));document.getElementById('trans-table').innerHTML=a.map(t=>`<tr><td>${esc(formatPaymentDate(t.date))}</td><td>${esc(studentName(t.studentId))}</td><td>${esc(periodName(t.period))}</td><td>${esc(t.type)}</td><td>${esc(t.method)}</td><td>${rupiah(t.amount)}</td><td>${t.proof?`<button class="btn small secondary" onclick="viewProof('${t.id}')">Lihat</button>`:'-'}</td><td><button class="btn small danger" onclick="deleteTransaction('${t.id}')">Hapus</button></td></tr>`).join('')||'<tr><td colspan="8" class="empty">Belum ada transaksi.</td></tr>'}
 function viewProof(id){let t=db.transactions.find(x=>x.id===id);if(!t?.proof)return;let w=window.open();if(w){if(t.proof.startsWith('data:application/pdf'))w.document.write(`<iframe src="${t.proof}" style="width:100%;height:100vh;border:0"></iframe>`);else w.document.write(`<img src="${t.proof}" style="max-width:100%;height:auto">`)}}
 function deleteTransaction(id){
  const t=db.transactions.find(x=>x.id===id);if(!t)return;
@@ -2855,7 +2858,7 @@ function quickPay(id,p,remaining){
  setPaymentAmount(Number(remaining??s?.fee??0));
  document.getElementById('p-amount').focus();
 }
-function renderCard(){let id=document.getElementById('card-student').value,s=db.students.find(x=>x.id===id);let h=document.getElementById('card-holder');if(!s){h.className='empty';h.textContent='Ketuk Disini Cari Nama Santri untuk menampilkan kartu SPP.';return}h.className='';h.innerHTML=`<div class="card-preview"><div class="card-top"><div><b>✦ ${esc(db.settings.name.toUpperCase())}</b><br><small>${esc(db.settings.sub)}</small></div><div style="font-size:34px">☪</div></div><div class="card-title">KARTU SPP SANTRI</div><div class="card-name">${esc(s.name)}</div><div class="card-info"><div><small>KELAS</small><b>${esc(s.clas)}</b></div><div><small>USTADZ / USTADZAH</small><b>${esc(s.teacher)}</b></div><div><small>SPP / BULAN</small><b>${rupiah(s.fee)}</b></div></div><div class="card-footer"><span>Terdaftar: ${esc(s.date)}</span><b>RQ AL-KHANSA</b></div></div>`}
+function renderCard(){let id=document.getElementById('card-student').value,s=db.students.find(x=>x.id===id);let h=document.getElementById('card-holder');if(!s){h.className='empty';h.textContent='Ketuk Disini Cari Nama Santri untuk menampilkan kartu SPP.';return}h.className='';h.innerHTML=`<div class="card-preview"><div class="card-top"><div><b>✦ ${esc(db.settings.name.toUpperCase())}</b><br><small>${esc(db.settings.sub)}</small></div><div style="font-size:34px">☪</div></div><div class="card-title">KARTU SPP SANTRI</div><div class="card-name">${esc(s.name)}</div><div class="card-info"><div><small>KELAS</small><b>${esc(s.clas)}</b></div><div><small>USTADZ / USTADZAH</small><b>${esc(s.teacher)}</b></div><div><small>SPP / BULAN</small><b>${rupiah(s.fee)}</b></div></div><div class="card-footer"><span>Terdaftar: ${esc(formatPaymentDate(s.date))}</span><b>RQ AL-KHANSA</b></div></div>`}
 
 function setupAnnualYears(){
  let el=document.getElementById('annual-year');if(!el)return;
@@ -2901,13 +2904,13 @@ function renderAnnualCard(){
    <div class="table-wrap"><table class="annual-table" style="font-size:12px">
     <thead><tr><th style="background:#edf3f6">No</th><th style="background:#edf3f6">Bulan</th><th style="background:#edf3f6">Tagihan</th><th style="background:#edf3f6">Total Dibayar</th><th style="background:#edf3f6">Sisa</th><th style="background:#edf3f6">Tanggal Bayar</th><th style="background:#edf3f6">Pembayaran via</th><th style="background:#edf3f6">Status</th></tr></thead>
     <tbody>${records.map(r=>{
-      let dates=r.tx.map(t=>t.date).filter(Boolean).join(', ')||'-',methods=[...new Set(r.tx.map(t=>t.method).filter(Boolean))].join(', ')||'-';
+      let dates=r.tx.map(t=>formatPaymentDate(t.date)).filter(Boolean).join(', ')||'-',methods=[...new Set(r.tx.map(t=>t.method).filter(Boolean))].join(', ')||'-';
       let color=r.status==='Lunas'?'#e5f5ee':r.status==='Sebagian'?'#fff4dc':'#fdecec',ink=r.status==='Lunas'?'#147b53':r.status==='Sebagian'?'#946713':'#ad4545';
       return `<tr><td>${r.m}</td><td><b>${months[r.m-1]}</b></td><td>${rupiah(r.fee)}</td><td>${rupiah(r.paid)}</td><td>${rupiah(r.remaining)}</td><td>${esc(dates)}</td><td>${esc(methods)}</td><td><span style="display:inline-block;border-radius:20px;padding:4px 8px;background:${color};color:${ink};font-size:10px;font-weight:700">${r.status}</span></td></tr>`;
     }).join('')}</tbody>
     <tfoot><tr style="background:#f4f7fa;font-weight:800"><td colspan="2">TOTAL SETAHUN</td><td>${rupiah(totalFee)}</td><td>${rupiah(totalPaid)}</td><td>${rupiah(Math.max(0,totalFee-totalPaid))}</td><td colspan="3"></td></tr></tfoot>
    </table></div>
-   <div style="display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap;margin-top:14px;color:#738295;font-size:10px"><span>${esc(db.settings.sub)}</span><span>Dicetak: ${now.toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})}</span></div>
+   <div style="display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap;margin-top:14px;color:#738295;font-size:10px"><span>${esc(db.settings.sub)}</span><span>Dicetak: ${formatPaymentDate(iso(now))}</span></div>
   </div>
  </div>`;
 }
@@ -2993,7 +2996,7 @@ function cashLedger(){let balance=Number(db.cashOpening||0);return cashSorted().
 function renderCash(){
  let all=cashLedger(),q=(document.getElementById('cash-search')?.value||'').toLowerCase(),f=document.getElementById('cash-filter')?.value||'';
  let rows=all.filter(t=>t.description.toLowerCase().includes(q)&&(!f||t.direction===f));
- document.getElementById('cash-table').innerHTML=(rows.map(t=>`<tr><td>${t.no}</td><td>${esc(t.date)}</td><td>${esc(t.description)}</td><td>${t.direction==='out'?esc(t.expenseType||'Belum dikategorikan'):'-'}</td><td>${t.direction==='in'?rupiah(t.amount):''}</td><td>${t.direction==='out'?rupiah(t.amount):''}</td><td><b style="color:#159447">${rupiah(t.balance)}</b></td><td><button class="btn small danger" onclick="deleteCash('${t.id}')">Hapus</button></td></tr>`).join('')||'<tr><td colspan="8" class="empty">Belum ada catatan uang kas.</td></tr>');
+ document.getElementById('cash-table').innerHTML=(rows.map(t=>`<tr><td>${t.no}</td><td>${esc(formatPaymentDate(t.date))}</td><td>${esc(t.description)}</td><td>${t.direction==='out'?esc(t.expenseType||'Belum dikategorikan'):'-'}</td><td>${t.direction==='in'?rupiah(t.amount):''}</td><td>${t.direction==='out'?rupiah(t.amount):''}</td><td><b style="color:#159447">${rupiah(t.balance)}</b></td><td><button class="btn small danger" onclick="deleteCash('${t.id}')">Hapus</button></td></tr>`).join('')||'<tr><td colspan="8" class="empty">Belum ada catatan uang kas.</td></tr>');
  let totalIn=db.cashTransactions.filter(t=>t.direction==='in').reduce((n,t)=>n+Number(t.amount),0),totalOut=db.cashTransactions.filter(t=>t.direction==='out').reduce((n,t)=>n+Number(t.amount),0);
  document.getElementById('cash-balance').textContent=rupiah(db.cashOpening+totalIn-totalOut);
  document.getElementById('cash-in-total').textContent=rupiah(totalIn);
