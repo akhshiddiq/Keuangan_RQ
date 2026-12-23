@@ -2533,7 +2533,7 @@ function resetPaymentStudentRows(){
 function formatPaymentDate(isoDate){
  if(!isoDate)return '';
  const raw=String(isoDate).trim();
- const match=raw.match(/^(\\d{4})[-/](\\d{1,2})[-/](\\d{1,2})/);
+ const match=raw.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
  if(!match)return raw;
  const y=Number(match[1]),m=Number(match[2]),d=Number(match[3]);
  if(!y||m<1||m>12||d<1||d>31)return raw;
