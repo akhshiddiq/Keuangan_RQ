@@ -1907,16 +1907,19 @@ const storage = {
  },
  setItem(key,value){
   const v=String(value);__memoryStore[key]=v;
-  try { window.localStorage.setItem(key,v);this.persistentAvailable=true;return true; }
+  let localSaved=false;
+  try { window.localStorage.setItem(key,v);this.persistentAvailable=true;localSaved=true; }
   catch(e) { console.warn('localStorage gagal menyimpan:',e); }
-  // Jangan menganggap operasi async berhasil: aplikasi belum menunggu Promise-nya.
+  if(key==='rqalkhansa_spp_v1'&&__rqIdbReady){
+   __rqIdbWrite(key,v).catch(e=>console.error('Data belum tersimpan ke IndexedDB:',e));
+   return true;
+  }
+  if(localSaved)return true;
+  // Kompatibilitas host lama hanya jika operasi benar-benar sinkron.
   try {
    if(window.storage && typeof window.storage.setItem==='function'){
     const result=window.storage.setItem(key,v);
-    if(result && typeof result.then==='function'){
-     result.catch?.(e=>console.warn('Penyimpanan host gagal:',e));
-     return false;
-    }
+    if(result && typeof result.then==='function'){result.catch?.(e=>console.warn('Penyimpanan host gagal:',e));return false;}
     this.persistentAvailable=true;return true;
    }
   } catch(e) { console.warn('Penyimpanan host gagal:',e); }
@@ -1931,6 +1934,91 @@ const storage = {
 };
 window.addEventListener('error', e=>{ console.error('SPP error:',e.error||e.message); });
 window.addEventListener('unhandledrejection', e=>{ console.error('SPP async error:',e.reason); });
+
+
+// IndexedDB menjadi penyimpanan utama agar data besar (termasuk foto bukti)
+// tidak bergantung pada kuota localStorage yang kecil di browser HP.
+let __rqIdb=null;
+let __rqIdbReady=false;
+let __rqIdbWriteQueue=Promise.resolve();
+const __rqIdbName='RQ_ALKHANSA_PERSISTENT_DB';
+const __rqIdbStore='app_state';
+function __rqOpenIdb(){
+ return new Promise((resolve,reject)=>{
+  if(!('indexedDB' in window)){reject(new Error('IndexedDB tidak didukung browser ini.'));return;}
+  const req=indexedDB.open(__rqIdbName,1);
+  req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(__rqIdbStore))db.createObjectStore(__rqIdbStore,{keyPath:'key'});};
+  req.onsuccess=()=>resolve(req.result);
+  req.onerror=()=>reject(req.error||new Error('Gagal membuka IndexedDB.'));
+  req.onblocked=()=>reject(new Error('Database lokal sedang terkunci tab lain.'));
+ });
+}
+function __rqIdbRead(key){
+ return new Promise((resolve,reject)=>{
+  const tx=__rqIdb.transaction(__rqIdbStore,'readonly');
+  const req=tx.objectStore(__rqIdbStore).get(key);
+  req.onsuccess=()=>resolve(req.result?.value??null);
+  req.onerror=()=>reject(req.error||new Error('Gagal membaca IndexedDB.'));
+ });
+}
+function __rqIdbWrite(key,value){
+ if(!__rqIdb||!__rqIdbReady)return Promise.resolve(false);
+ const task=__rqIdbWriteQueue.then(()=>new Promise((resolve,reject)=>{
+  const tx=__rqIdb.transaction(__rqIdbStore,'readwrite');
+  tx.objectStore(__rqIdbStore).put({key,value:String(value),updatedAt:new Date().toISOString()});
+  tx.oncomplete=()=>resolve(true);
+  tx.onerror=()=>reject(tx.error||new Error('Gagal menyimpan database IndexedDB.'));
+  tx.onabort=()=>reject(tx.error||new Error('Penyimpanan IndexedDB dibatalkan.'));
+ }));
+ __rqIdbWriteQueue=task.catch(err=>{console.error('IndexedDB write gagal:',err);return false;});
+ return task;
+}
+async function __rqInitPersistentDatabase(){
+ const overlay=document.createElement('div');
+ overlay.id='rq-storage-startup';
+ overlay.textContent='Memeriksa penyimpanan data...';
+ overlay.style.cssText='position:fixed;inset:0;z-index:999999;background:rgba(12,20,26,.94);color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font:600 15px system-ui';
+ document.body.appendChild(overlay);
+ try{
+  __rqIdb=await __rqOpenIdb();
+  let saved=await __rqIdbRead('rqalkhansa_spp_v1');
+  // Jika versi lama menyimpan melalui API host asinkron, ambil datanya
+  // sebelum membuat database IndexedDB pertama kali.
+  if(!saved){
+   try{
+    if(window.storage&&typeof window.storage.getItem==='function'){
+     const hostValue=await window.storage.getItem('rqalkhansa_spp_v1');
+     if(hostValue!==null&&hostValue!==undefined)saved=typeof hostValue==='string'?hostValue:JSON.stringify(hostValue);
+    }
+   }catch(hostReadError){console.warn('Penyimpanan host lama tidak dapat dibaca:',hostReadError);}
+  }
+  if(saved){
+   const parsed=JSON.parse(saved);
+   if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed)&&Array.isArray(parsed.students)&&Array.isArray(parsed.transactions)&&Array.isArray(parsed.types)){
+    db={...db,...parsed,students:parsed.students,transactions:parsed.transactions,types:parsed.types,
+     cashTransactions:Array.isArray(parsed.cashTransactions)?parsed.cashTransactions:[],
+     settings:parsed.settings&&typeof parsed.settings==='object'?{...db.settings,...parsed.settings}:db.settings,
+     cashOpening:Number.isFinite(Number(parsed.cashOpening))?Number(parsed.cashOpening):0};
+    DB_LOAD_FAILED=false;
+   }else{throw new Error('Data IndexedDB/penyimpanan lama memiliki struktur yang tidak valid. Data tidak ditimpa.');}
+  }
+  __rqIdbReady=true;
+  storage.persistentAvailable=true;
+  // Salin database yang berhasil dimuat ke penyimpanan utama; sekaligus
+  // migrasikan data localStorage lama jika IndexedDB masih kosong.
+  await __rqIdbWrite('rqalkhansa_spp_v1',JSON.stringify(db));
+  try{localStorage.setItem('rqalkhansa_spp_v1',JSON.stringify(db));}catch(e){console.warn('localStorage penuh; data tetap disimpan di IndexedDB.',e);}
+  fillPeriods();
+  refresh();
+  updatePaymentMethodStyle();
+  overlay.remove();
+  console.info('Penyimpanan IndexedDB aktif. Santri:',db.students.length,'Transaksi SPP:',db.transactions.length,'Transaksi kas:',db.cashTransactions.length);
+ }catch(err){
+  console.error('Inisialisasi penyimpanan permanen gagal:',err);
+  overlay.remove();
+  showAppNotice('Penyimpanan permanen belum aktif','Browser HP tidak dapat membuka IndexedDB. Jangan lanjut menginput data sebelum membuka website melalui browser biasa (bukan mode privat) dan mengaktifkan izin penyimpanan situs. Data lama tidak dihapus.');
+ }
+}
 
 const KEY='rqalkhansa_spp_v1';
 const months=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
@@ -4255,6 +4343,9 @@ function closeAppNotice(){
   try{localStorage.setItem(key,next)}catch(e){}
  });
 })();
+
+// Aktifkan pemulihan IndexedDB setelah semua fungsi aplikasi terdefinisi.
+__rqInitPersistentDatabase();
 </script>
 
 <div id="quick-scroll-controls" class="quick-scroll-controls no-print" aria-label="Navigasi cepat halaman">
