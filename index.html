@@ -4718,32 +4718,3 @@ body.dark-mode #page-evaluasi .financial-table tfoot td:not(.cash-cell):not(.tra
  observer.observe(document.body,{childList:true,subtree:true});
 })();
 </script>
-
-<style id="rq-virtual-keyboard-v2">
-.rq-vkb-wrap{width:100%;margin-top:9px}.rq-vkb-toggle{width:100%;min-height:42px;border:1px solid var(--line,#526273);border-radius:9px;background:var(--surface-soft,#263949);color:var(--text,#f4f7fa);font-weight:700;padding:9px;cursor:pointer}.rq-vkb-panel{margin-top:7px;padding:9px;border:1px solid var(--line,#526273);border-radius:11px;background:var(--surface,#172633)}.rq-vkb-row{display:flex;justify-content:center;gap:5px;margin:5px 0}.rq-vkb-key{flex:1;min-width:0;min-height:42px;border:1px solid var(--line,#526273);border-radius:7px;background:var(--card,#263949);color:var(--text,#f4f7fa);font-size:16px;font-weight:650;touch-action:manipulation}.rq-vkb-key.wide{flex:1.7;font-size:13px}.rq-vkb-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.rq-vkb-grid .rq-vkb-key{min-height:47px;font-size:19px}.rq-vkb-key:active{background:var(--primary,#176e65);color:#fff}@media(max-width:480px){.rq-vkb-key{min-height:39px;font-size:15px}.rq-vkb-panel{padding:7px}}
-</style>
-
-<script id="rq-virtual-keyboard-v2-script">
-(function(){
- 'use strict';
- if(window.__rqVirtualKeyboardV2)return;
- window.__rqVirtualKeyboardV2=true;
- let activeText=null;
- const $=s=>document.querySelector(s);
- function fire(el){el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}
- function insert(el,value){if(!el)return;el.focus();const a=typeof el.selectionStart==='number'?el.selectionStart:el.value.length;const b=typeof el.selectionEnd==='number'?el.selectionEnd:el.value.length;el.value=el.value.slice(0,a)+value+el.value.slice(b);const p=a+value.length;try{el.setSelectionRange(p,p)}catch(_){}fire(el);}
- function erase(el){if(!el)return;el.focus();let a=typeof el.selectionStart==='number'?el.selectionStart:el.value.length;let b=typeof el.selectionEnd==='number'?el.selectionEnd:el.value.length;if(a===b&&a>0)a--;el.value=el.value.slice(0,a)+el.value.slice(b);try{el.setSelectionRange(a,a)}catch(_){}fire(el);}
- function toggle(label,panel){const b=document.createElement('button');b.type='button';b.className='rq-vkb-toggle';b.textContent='⌄ Tutup '+label;b.setAttribute('aria-expanded','true');b.addEventListener('click',()=>{const open=panel.hidden;panel.hidden=!open;b.textContent=(open?'⌄ Tutup ':'⌃ Buka ')+label;b.setAttribute('aria-expanded',String(open));});return b;}
- function key(label,cls,fn){const b=document.createElement('button');b.type='button';b.className='rq-vkb-key'+(cls?' '+cls:'');b.textContent=label;b.addEventListener('pointerdown',e=>e.preventDefault());b.addEventListener('click',fn);return b;}
- function addTextKeyboard(){const list=$('#payment-student-list');if(!list||$('#rq-vkb-text'))return;const wrap=document.createElement('div');wrap.id='rq-vkb-text';wrap.className='rq-vkb-wrap';const panel=document.createElement('div');panel.className='rq-vkb-panel';const rows=[['qwertyuiop'],['asdfghjkl'],['⇧zxcvbnm⌫'],['?@-.','Spasi','Enter']];let upper=false;
-  rows.forEach(row=>{const line=document.createElement('div');line.className='rq-vkb-row';const keys=row.length===1&&row[0].length>1?Array.from(row[0]):row;keys.forEach(k=>{const wide=['⇧','⌫','Enter','Spasi'].includes(k);line.appendChild(key(k,wide?'wide':'',()=>{const el=activeText||$('.payment-student-select');if(!el)return;if(k==='⌫')erase(el);else if(k==='⇧'){upper=!upper;panel.querySelectorAll('[data-letter]').forEach(x=>x.textContent=upper?x.dataset.letter.toUpperCase():x.dataset.letter);}else if(k==='Enter'){el.blur()}else insert(el,k==='Spasi'?' ':upper&&/^[a-z]$/.test(k)?k.toUpperCase():k)}));const btn=line.lastChild;if(/^[a-z]$/.test(k)){btn.dataset.letter=k;}});panel.appendChild(line);});wrap.appendChild(toggle('Keyboard QWERTY',panel));wrap.appendChild(panel);list.insertAdjacentElement('afterend',wrap);
- }
- function addNumberKeyboard(id,label){const input=document.getElementById(id);if(!input||input.dataset.vkbReady)return;input.dataset.vkbReady='1';const wrap=document.createElement('div');wrap.className='rq-vkb-wrap rq-vkb-number';const panel=document.createElement('div');panel.className='rq-vkb-panel';const grid=document.createElement('div');grid.className='rq-vkb-grid';[['1','2','3'],['4','5','6'],['7','8','9'],['00','0','⌫']].forEach(row=>row.forEach(k=>grid.appendChild(key(k,k==='⌫'?'wide':'',()=>{if(k==='⌫')erase(input);else insert(input,k)}))));panel.appendChild(grid);wrap.appendChild(toggle(label,panel));wrap.appendChild(panel);input.insertAdjacentElement('afterend',wrap);}
- function init(){addTextKeyboard();[['p-amount','Keyboard Angka SPP'],['cash-amount','Keyboard Angka Kas'],['cash-opening','Keyboard Angka Saldo'],['s-fee','Keyboard Angka SPP Santri']].forEach(x=>addNumberKeyboard(x[0],x[1]));}
- document.addEventListener('focusin',e=>{if(e.target.matches('#payment-student-list .payment-student-select, #cash-description, #p-note, #s-name, #s-class, #s-teacher, #cash-grocery-other'))activeText=e.target;});
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
- const observer=new MutationObserver(()=>init());
- if(document.body)observer.observe(document.body,{childList:true,subtree:true});
-})();
-
-</script>
