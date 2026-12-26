@@ -1891,6 +1891,9 @@ const __memoryStore = Object.create(null);
 const storage = {
  persistentAvailable:false,
  getItem(key){
+  // Nilai memory adalah snapshot terbaru selama sesi berjalan. Ini mencegah
+  // localStorage lama (mis. gagal diperbarui karena kuota) menimpa data terbaru.
+  if(Object.prototype.hasOwnProperty.call(__memoryStore,key))return __memoryStore[key];
   try {
    const v=window.localStorage.getItem(key);
    if(v!==null){this.persistentAvailable=true;return v;}
@@ -1993,6 +1996,8 @@ async function __rqInitPersistentDatabase(){
    }catch(hostReadError){console.warn('Penyimpanan host lama tidak dapat dibaca:',hostReadError);}
   }
   if(saved){
+   // Simpan salinan yang baru dibaca dari IndexedDB sebagai cache sesi.
+   __memoryStore['rqalkhansa_spp_v1']=saved;
    const parsed=JSON.parse(saved);
    if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed)&&Array.isArray(parsed.students)&&Array.isArray(parsed.transactions)&&Array.isArray(parsed.types)){
     db={...db,...parsed,students:parsed.students,transactions:parsed.transactions,types:parsed.types,
@@ -4226,6 +4231,27 @@ function readLatestSavedDatabase(){
  if(!Array.isArray(snapshot.cashTransactions))snapshot.cashTransactions=[];
  return snapshot;
 }
+
+// Pembacaan khusus sinkronisasi Drive: tunggu seluruh penulisan IndexedDB,
+// lalu ambil sumber data utama. Tidak menggunakan localStorage yang mungkin
+// berisi snapshot lama jika browser menolak penulisan karena batas kuota.
+async function readLatestSavedDatabaseForDrive(){
+ if(__rqIdbReady&&__rqIdb){
+  await __rqIdbWriteQueue;
+  const raw=await __rqIdbRead(KEY);
+  if(raw){
+   let snapshot;
+   try{snapshot=JSON.parse(raw);}catch(e){throw new Error('Data IndexedDB tidak dapat dibaca sebagai JSON.');}
+   if(!snapshot||typeof snapshot!=='object'||!Array.isArray(snapshot.students)||!Array.isArray(snapshot.transactions)||!Array.isArray(snapshot.types)){
+    throw new Error('Struktur data IndexedDB tidak lengkap. Sinkronisasi dibatalkan agar data tidak tertimpa.');
+   }
+   if(!Array.isArray(snapshot.cashTransactions))snapshot.cashTransactions=[];
+   __memoryStore[KEY]=raw;
+   return snapshot;
+  }
+ }
+ return readLatestSavedDatabase();
+}
 async function syncLatestDataToDrive(){
  GDRIVE_ACTIVE_SESSION_FOLDER_ID='';
  if(!googleDriveAccessToken){gdriveStatus('Hubungkan Google Drive terlebih dahulu.',true);return;}
@@ -4234,7 +4260,7 @@ async function syncLatestDataToDrive(){
  const resultItems=[];
  try{
   gdriveActivity(true,'Membaca data terbaru yang sudah tersimpan di perangkat...');
-  let latest=readLatestSavedDatabase();
+  let latest=await readLatestSavedDatabaseForDrive();
   db=latest;
   const localSummary=`${latest.students.length} santri · ${latest.transactions.length} transaksi SPP · ${latest.cashTransactions.length} transaksi kas`;
   resultItems.push('Data lokal terbaru dibaca: '+localSummary);
@@ -4245,7 +4271,7 @@ async function syncLatestDataToDrive(){
   await syncGoogleDriveProofs();
 
   // Baca ulang setelah arsip agar metadata driveFileId ikut masuk ke backup JSON.
-  latest=readLatestSavedDatabase();
+  await __rqIdbWriteQueue; latest=await readLatestSavedDatabaseForDrive();
   db=latest;
   const sessionFolder=await gdriveGetSessionFolder();
   const folder=await gdriveFindOrCreateFolder('File Data JSON',sessionFolder);
@@ -4718,3 +4744,4 @@ body.dark-mode #page-evaluasi .financial-table tfoot td:not(.cash-cell):not(.tra
  observer.observe(document.body,{childList:true,subtree:true});
 })();
 </script>
+
