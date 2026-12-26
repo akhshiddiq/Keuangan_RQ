@@ -2284,49 +2284,6 @@ body.dark-mode #page-evaluasi table.financial-table tbody tr:nth-child(odd) > td
 #page-rekap-keuangan .financial-detailed-expense tfoot th{font-weight:800}
 @media print{#page-rekap-keuangan .financial-detailed-expense{break-inside:auto}}
 </style>
-
-<style id="rq-virtual-keyboards">
-.rq-kb-wrap{margin-top:10px;width:100%;}
-.rq-kb-toggle{width:100%;min-height:42px;border:1px solid var(--line,#435466);border-radius:10px;background:var(--surface-soft,#203242);color:var(--text,#eef4fa);font-weight:750;padding:9px 12px;cursor:pointer;text-align:center}
-.rq-kb-panel{margin-top:8px;padding:10px;border:1px solid var(--line,#435466);border-radius:12px;background:var(--surface,#172633);box-shadow:0 5px 16px rgba(0,0,0,.12)}
-.rq-qwerty-rows{display:grid;gap:6px}
-.rq-qwerty-row{display:flex;justify-content:center;gap:5px}
-.rq-kb-key{flex:1;min-width:0;min-height:43px;border:1px solid var(--line,#526273);border-radius:7px;background:var(--card,#263949);color:var(--text,#f4f7fa);font-size:16px;font-weight:650;box-shadow:0 2px 0 rgba(0,0,0,.18);cursor:pointer;touch-action:manipulation}
-.rq-kb-key:active{transform:translateY(1px);background:var(--primary,#176e65);color:white}
-.rq-kb-key.wide{flex:1.6;font-size:13px}.rq-kb-key.space{flex:5}.rq-kb-key.action{background:#176e65;color:white}
-.rq-number-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
-.rq-number-grid .rq-kb-key{min-height:48px;font-size:19px}
-.rq-number-grid .rq-kb-key.action{background:#176e65;color:white}
-@media(max-width:480px){.rq-kb-panel{padding:7px}.rq-kb-key{min-height:40px;font-size:15px}.rq-number-grid .rq-kb-key{min-height:46px}}
-</style>
-<script id="rq-virtual-keyboards-script">
-(function(){
- if(window.__rqVirtualKeyboardReady)return;window.__rqVirtualKeyboardReady=true;
- let activeTextInput=null;
- function makeToggle(label,expanded,handler){const b=document.createElement('button');b.type='button';b.className='rq-kb-toggle';b.setAttribute('aria-expanded',String(expanded));b.textContent=(expanded?'⌄ Tutup ':'⌃ Buka ')+label;b.addEventListener('click',()=>{const open=b.getAttribute('aria-expanded')!=='true';b.setAttribute('aria-expanded',String(open));const panel=b.nextElementSibling;panel.hidden=!open;b.textContent=(open?'⌄ Tutup ':'⌃ Buka ')+label;if(handler)handler(open)});return b;}
- function emitInput(el){el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}
- function insertText(el,value){if(!el)return;el.focus();const start=el.selectionStart??el.value.length,end=el.selectionEnd??el.value.length;const old=el.value;el.value=old.slice(0,start)+value+old.slice(end);const pos=start+value.length;try{el.setSelectionRange(pos,pos)}catch(e){}emitInput(el)}
- function backspace(el){if(!el)return;el.focus();let a=el.selectionStart??el.value.length,b=el.selectionEnd??el.value.length;if(a===b&&a>0)a--;el.value=el.value.slice(0,a)+el.value.slice(b);try{el.setSelectionRange(a,a)}catch(e){}emitInput(el)}
- function addQwerty(){const list=document.getElementById('payment-student-list');if(!list||document.getElementById('rq-qwerty-wrap'))return;const add=list.parentElement.querySelector('.add-payment-student');if(!add)return;
-  const wrap=document.createElement('div');wrap.id='rq-qwerty-wrap';wrap.className='rq-kb-wrap';const panel=document.createElement('div');panel.className='rq-kb-panel';panel.id='rq-qwerty-panel';
-  const rows=[['q','w','e','r','t','y','u','i','o','p'],['a','s','d','f','g','h','j','k','l'],['⇧','z','x','c','v','b','n','m','⌫'],['?','@','-','Spasi','.','Enter']];const host=document.createElement('div');host.className='rq-qwerty-rows';
-  rows.forEach((row,ri)=>{const line=document.createElement('div');line.className='rq-qwerty-row';row.forEach(key=>{const b=document.createElement('button');b.type='button';b.className='rq-kb-key'+(['⇧','⌫','Enter'].includes(key)?' wide':'')+(key==='Spasi'?' space':'')+(key==='Enter'?' action':'');b.textContent=key;b.addEventListener('pointerdown',e=>e.preventDefault());b.addEventListener('click',()=>{const el=activeTextInput||document.querySelector('#payment-student-list .payment-student-select');if(!el)return;if(key==='⌫')backspace(el);else if(key==='⇧'){host.classList.toggle('rq-upper');host.querySelectorAll('button').forEach(x=>{if(/^[a-z]$/.test(x.textContent))x.textContent=host.classList.contains('rq-upper')?x.textContent.toUpperCase():x.textContent.toLowerCase()})}else if(key==='Enter'){el.blur()}else insertText(el,key==='Spasi'?' ':key)});line.appendChild(b)});host.appendChild(line)});panel.appendChild(host);wrap.appendChild(makeToggle('Keyboard QWERTY',true));wrap.appendChild(panel);add.insertAdjacentElement('afterend',wrap);
- }
- function addNumericKeyboard(input,label){if(!input||input.dataset.rqNumericKb==='1')return;input.dataset.rqNumericKb='1';const wrap=document.createElement('div');wrap.className='rq-kb-wrap rq-numeric-wrap';wrap.dataset.target=input.id;const panel=document.createElement('div');panel.className='rq-kb-panel';const grid=document.createElement('div');grid.className='rq-number-grid';
-  [['1','2','3'],['4','5','6'],['7','8','9'],['00','0','⌫']].flat().forEach(key=>{const b=document.createElement('button');b.type='button';b.className='rq-kb-key'+(key==='⌫'?' action':'');b.textContent=key;b.addEventListener('pointerdown',e=>e.preventDefault());b.addEventListener('click',()=>{input.focus();if(key==='⌫')backspace(input);else insertText(input,key)});grid.appendChild(b)});panel.appendChild(grid);wrap.appendChild(makeToggle('Keyboard Angka',true));wrap.appendChild(panel);input.insertAdjacentElement('afterend',wrap);
- }
- function setup(){addQwerty();['p-amount','cash-opening','s-fee'].forEach(id=>addNumericKeyboard(document.getElementById(id),id));
-  const cashPad=document.querySelector('#cash-amount-wrap')?.parentElement?.querySelector('.cash-number-pad');if(cashPad&&!cashPad.dataset.rqToggle){cashPad.dataset.rqToggle='1';const wrap=document.createElement('div');wrap.className='rq-kb-wrap';cashPad.parentNode.insertBefore(wrap,cashPad);wrap.appendChild(makeToggle('Keyboard Angka',true));wrap.appendChild(cashPad);cashPad.classList.add('rq-kb-panel');}
- }
- document.addEventListener('focusin',e=>{if(e.target.matches('#payment-student-list .payment-student-select,#cash-description,#p-note,#s-name,#s-class,#s-teacher,#cash-grocery-other'))activeTextInput=e.target});
- document.addEventListener('click',e=>{const key=e.target.closest('#rq-qwerty-panel button');if(key&&activeTextInput&&activeTextInput.id==='p-student')setTimeout(()=>{const ev=new Event('input',{bubbles:true});activeTextInput.dispatchEvent(ev)},0)});
- const observer=new MutationObserver(()=>setup());
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
- observer.observe(document.body,{childList:true,subtree:true});
- const originalShowPage=window.showPage;document.addEventListener('click',e=>{const nav=e.target.closest('[data-page]');if(nav)setTimeout(setup,80)});
-})();
-</script>
-
 </body></html>`);w.document.close();}
 
 function showPage(p,focusPaymentName=false){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));const target=document.getElementById('page-'+p);if(!target)return;target.classList.add('active');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));document.getElementById('page-title').textContent=(document.querySelector(`[data-page="${p}"]`)?.textContent||p).trim();if(p==='kartu')renderCard();if(p==='kartu-tahunan'){setupAnnualYears();renderAnnualCard()}if(p==='spp-perkelas')renderClassSPP();if(p==='laporan-wa'){setupWAReportMonths();renderWAReport()}if(p==='evaluasi-kas'){renderCashEvaluation()}if(p==='rekap-keuangan'){renderFinancialRecap()}if(p==='gdrive-restore'){updateGoogleDriveRestoreUI();if(googleDriveAccessToken)fetchLatestGoogleDriveData()}if(p==='arsip-bukti'){setupProofArchiveMonths();renderProofArchive()}if(p==='arsip-bukti-kas'){setupCashProofArchiveMonths();renderCashProofArchive()}setTimeout(()=>{const anchor=target.querySelector('.heading')||target;anchor.scrollIntoView({behavior:'smooth',block:'center',inline:'nearest'});},window.matchMedia('(max-width: 900px)').matches?120:0);if(p==='pembayaran'&&focusPaymentName){const field=document.querySelector('#payment-student-list .payment-student-select');if(field){field.scrollIntoView({behavior:'smooth',block:'center'});field.focus({preventScroll:true});if(typeof field.select==='function')field.select();}else{setTimeout(()=>{const f=document.querySelector('#payment-student-list .payment-student-select');if(f){f.scrollIntoView({behavior:'smooth',block:'center'});f.focus({preventScroll:true});}},80);}}}
@@ -4760,4 +4717,33 @@ body.dark-mode #page-evaluasi .financial-table tfoot td:not(.cash-cell):not(.tra
  const observer=new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1){if(n.matches?.('input,textarea'))enhance(n.parentElement||document);else enhance(n);}})));
  observer.observe(document.body,{childList:true,subtree:true});
 })();
+</script>
+
+<style id="rq-virtual-keyboard-v2">
+.rq-vkb-wrap{width:100%;margin-top:9px}.rq-vkb-toggle{width:100%;min-height:42px;border:1px solid var(--line,#526273);border-radius:9px;background:var(--surface-soft,#263949);color:var(--text,#f4f7fa);font-weight:700;padding:9px;cursor:pointer}.rq-vkb-panel{margin-top:7px;padding:9px;border:1px solid var(--line,#526273);border-radius:11px;background:var(--surface,#172633)}.rq-vkb-row{display:flex;justify-content:center;gap:5px;margin:5px 0}.rq-vkb-key{flex:1;min-width:0;min-height:42px;border:1px solid var(--line,#526273);border-radius:7px;background:var(--card,#263949);color:var(--text,#f4f7fa);font-size:16px;font-weight:650;touch-action:manipulation}.rq-vkb-key.wide{flex:1.7;font-size:13px}.rq-vkb-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.rq-vkb-grid .rq-vkb-key{min-height:47px;font-size:19px}.rq-vkb-key:active{background:var(--primary,#176e65);color:#fff}@media(max-width:480px){.rq-vkb-key{min-height:39px;font-size:15px}.rq-vkb-panel{padding:7px}}
+</style>
+
+<script id="rq-virtual-keyboard-v2-script">
+(function(){
+ 'use strict';
+ if(window.__rqVirtualKeyboardV2)return;
+ window.__rqVirtualKeyboardV2=true;
+ let activeText=null;
+ const $=s=>document.querySelector(s);
+ function fire(el){el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}
+ function insert(el,value){if(!el)return;el.focus();const a=typeof el.selectionStart==='number'?el.selectionStart:el.value.length;const b=typeof el.selectionEnd==='number'?el.selectionEnd:el.value.length;el.value=el.value.slice(0,a)+value+el.value.slice(b);const p=a+value.length;try{el.setSelectionRange(p,p)}catch(_){}fire(el);}
+ function erase(el){if(!el)return;el.focus();let a=typeof el.selectionStart==='number'?el.selectionStart:el.value.length;let b=typeof el.selectionEnd==='number'?el.selectionEnd:el.value.length;if(a===b&&a>0)a--;el.value=el.value.slice(0,a)+el.value.slice(b);try{el.setSelectionRange(a,a)}catch(_){}fire(el);}
+ function toggle(label,panel){const b=document.createElement('button');b.type='button';b.className='rq-vkb-toggle';b.textContent='⌄ Tutup '+label;b.setAttribute('aria-expanded','true');b.addEventListener('click',()=>{const open=panel.hidden;panel.hidden=!open;b.textContent=(open?'⌄ Tutup ':'⌃ Buka ')+label;b.setAttribute('aria-expanded',String(open));});return b;}
+ function key(label,cls,fn){const b=document.createElement('button');b.type='button';b.className='rq-vkb-key'+(cls?' '+cls:'');b.textContent=label;b.addEventListener('pointerdown',e=>e.preventDefault());b.addEventListener('click',fn);return b;}
+ function addTextKeyboard(){const list=$('#payment-student-list');if(!list||$('#rq-vkb-text'))return;const wrap=document.createElement('div');wrap.id='rq-vkb-text';wrap.className='rq-vkb-wrap';const panel=document.createElement('div');panel.className='rq-vkb-panel';const rows=[['qwertyuiop'],['asdfghjkl'],['⇧zxcvbnm⌫'],['?@-.','Spasi','Enter']];let upper=false;
+  rows.forEach(row=>{const line=document.createElement('div');line.className='rq-vkb-row';const keys=row.length===1&&row[0].length>1?Array.from(row[0]):row;keys.forEach(k=>{const wide=['⇧','⌫','Enter','Spasi'].includes(k);line.appendChild(key(k,wide?'wide':'',()=>{const el=activeText||$('.payment-student-select');if(!el)return;if(k==='⌫')erase(el);else if(k==='⇧'){upper=!upper;panel.querySelectorAll('[data-letter]').forEach(x=>x.textContent=upper?x.dataset.letter.toUpperCase():x.dataset.letter);}else if(k==='Enter'){el.blur()}else insert(el,k==='Spasi'?' ':upper&&/^[a-z]$/.test(k)?k.toUpperCase():k)}));const btn=line.lastChild;if(/^[a-z]$/.test(k)){btn.dataset.letter=k;}});panel.appendChild(line);});wrap.appendChild(toggle('Keyboard QWERTY',panel));wrap.appendChild(panel);list.insertAdjacentElement('afterend',wrap);
+ }
+ function addNumberKeyboard(id,label){const input=document.getElementById(id);if(!input||input.dataset.vkbReady)return;input.dataset.vkbReady='1';const wrap=document.createElement('div');wrap.className='rq-vkb-wrap rq-vkb-number';const panel=document.createElement('div');panel.className='rq-vkb-panel';const grid=document.createElement('div');grid.className='rq-vkb-grid';[['1','2','3'],['4','5','6'],['7','8','9'],['00','0','⌫']].forEach(row=>row.forEach(k=>grid.appendChild(key(k,k==='⌫'?'wide':'',()=>{if(k==='⌫')erase(input);else insert(input,k)}))));panel.appendChild(grid);wrap.appendChild(toggle(label,panel));wrap.appendChild(panel);input.insertAdjacentElement('afterend',wrap);}
+ function init(){addTextKeyboard();[['p-amount','Keyboard Angka SPP'],['cash-amount','Keyboard Angka Kas'],['cash-opening','Keyboard Angka Saldo'],['s-fee','Keyboard Angka SPP Santri']].forEach(x=>addNumberKeyboard(x[0],x[1]));}
+ document.addEventListener('focusin',e=>{if(e.target.matches('#payment-student-list .payment-student-select, #cash-description, #p-note, #s-name, #s-class, #s-teacher, #cash-grocery-other'))activeText=e.target;});
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+ const observer=new MutationObserver(()=>init());
+ if(document.body)observer.observe(document.body,{childList:true,subtree:true});
+})();
+
 </script>
