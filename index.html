@@ -1376,7 +1376,27 @@ body.dark-mode .paid-students-section h5{color:#86efac}
 .nav-section-toggle[aria-expanded="false"] span{transform:rotate(-90deg)}
 .nav-section-toggle[aria-expanded="false"] + div{display:none}
 .nav-section .nav{padding-top:7px}
-</style></head>
+</style>
+<style id="cash-report-mobile-polish">
+/* Tata letak laporan kas: angka dan periode mudah dibaca di layar HP. */
+#page-laporan-kas .toolbar:has(#cash-report-month){align-items:center;gap:10px;flex-wrap:wrap}
+#page-laporan-kas #cash-report-month{min-width:170px;max-width:100%;font-weight:700}
+#page-laporan-kas .stat strong{white-space:nowrap;overflow-wrap:normal;word-break:keep-all;font-variant-numeric:tabular-nums;letter-spacing:-.35px}
+#page-laporan-kas #cash-fixed-detail-breakdown .cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+#page-dashboard #dash-fixed-expense-panel .cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:650px){
+ #page-laporan-kas .toolbar:has(#cash-report-month){display:flex;align-items:stretch;flex-direction:column}
+ #page-laporan-kas #cash-report-month{width:100%;min-height:46px}
+ #page-laporan-kas > .panel > .cards{grid-template-columns:1fr!important}
+ #page-laporan-kas #cash-fixed-detail-breakdown .cards{grid-template-columns:1fr!important}
+ #page-dashboard #dash-fixed-expense-panel .cards{grid-template-columns:1fr!important}
+ #page-laporan-kas .stat{min-width:0;padding:14px 16px}
+ #page-laporan-kas .stat strong{font-size:clamp(20px,5.5vw,25px);white-space:normal;overflow-wrap:anywhere}
+ #page-laporan-kas .dashboard-section-title{align-items:flex-start;flex-direction:column;gap:5px}
+ #page-laporan-kas #cash-fixed-period-label{font-size:13px;font-weight:700;color:var(--teal)}
+}
+</style>
+</head>
 <body>
 <div class="app">
 <aside class="sidebar">
@@ -1705,7 +1725,7 @@ body.dark-mode .paid-students-section h5{color:#86efac}
     <h3>Rincian Pengeluaran Tetap</h3>
     <div class="table-wrap"><table><thead><tr><th>No</th><th>Tanggal</th><th>Keterangan Pengeluaran</th><th>Nominal</th></tr></thead><tbody id="cash-report-fixed-table"></tbody><tfoot><tr><th colspan="3" style="text-align:right;font-weight:800">TOTAL PENGELUARAN TETAP</th><th id="cash-report-fixed-total-detail" style="font-weight:800">Rp0</th></tr></tfoot></table></div>
     <div class="panel" id="cash-fixed-detail-breakdown" style="margin-top:20px">
-     <div class="dashboard-section-title" style="margin:0 0 12px"><h2>Rincian Pengeluaran Tetap</h2><span>Listrik dan sembako pada periode terpilih</span></div>
+     <div class="dashboard-section-title" style="margin:0 0 12px"><h2>Rincian Pengeluaran Tetap</h2><span id="cash-fixed-period-label">Periode terpilih</span></div>
      <div class="cards" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:14px"><div class="stat"><small>Total Listrik</small><strong id="cash-report-electricity-summary">Rp0</strong></div><div class="stat"><small>Total Sembako</small><strong id="cash-report-grocery-summary">Rp0</strong></div><div class="stat"><small>Total Seluruh Pengeluaran Tetap</small><strong id="cash-report-fixed-grand-summary">Rp0</strong></div></div>
      <h3>Rekap Pembayaran Listrik</h3><p style="color:var(--muted);font-size:12px;margin-top:-6px">Total pembayaran setiap token listrik pada periode terpilih.</p>
      <div class="table-wrap"><table><thead><tr><th>Nama listrik</th><th>Nomor token</th><th>Jumlah transaksi</th><th>Total pembayaran</th></tr></thead><tbody id="cash-electricity-breakdown"></tbody><tfoot><tr><th colspan="3" style="text-align:right">TOTAL LISTRIK</th><th id="cash-electricity-total">Rp0</th></tr></tfoot></table></div>
@@ -3378,6 +3398,7 @@ function renderCashReport(){
  let fixed=rows.filter(t=>t.direction==='out'&&t.expenseType==='Tetap');
  let variable=rows.filter(t=>t.direction==='out'&&t.expenseType==='Tidak Tetap');
  let fixedTotal=fixed.reduce((n,t)=>n+Number(t.amount||0),0),variableTotal=variable.reduce((n,t)=>n+Number(t.amount||0),0);
+ const periodLabel=document.getElementById('cash-fixed-period-label');if(periodLabel)periodLabel.textContent='Periode: '+periodName(p);
  document.getElementById('cash-report-in').textContent=rupiah(incoming);
  document.getElementById('cash-report-out').textContent=rupiah(outgoing);
  document.getElementById('cash-report-balance').textContent=rupiah(balance);
