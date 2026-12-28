@@ -3463,39 +3463,40 @@ function cashWaMoney(n){return 'Rp '+Number(n||0).toLocaleString('id-ID');}
 function renderCashWhatsAppReport(){
  const sel=document.getElementById('cash-wa-month');if(!sel)return;
  const p=sel.value||currentPeriod;
- const ledger=cashLedger().slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
+ const ledger=cashLedger().slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||(a.createdAt||'').localeCompare(b.createdAt||''));
  const rows=ledger.filter(t=>String(t.date||'').slice(0,7)===p);
  const incoming=rows.filter(t=>t.direction==='in'),outgoing=rows.filter(t=>t.direction==='out');
- const fixed=outgoing.filter(t=>t.expenseType==='Tetap'),variable=outgoing.filter(t=>t.expenseType==='Tidak Tetap');
+ const fixed=outgoing.filter(t=>t.expenseType==='Tetap'),variable=outgoing.filter(t=>t.expenseType!=='Tetap');
  const sum=list=>list.reduce((n,t)=>n+Number(t.amount||0),0);
  const totalIn=sum(incoming),totalOut=sum(outgoing),fixedTotal=sum(fixed),variableTotal=sum(variable);
  const before=ledger.filter(t=>String(t.date||'').slice(0,7)<p);
  const opening=before.length?Number(before[before.length-1].balance||0):Number(db.cashOpening||0);
  const after=rows.length?Number(rows[rows.length-1].balance||0):opening;
- const fmt=list=>list.slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))).map((t,i)=>`${i+1}. ${formatPaymentDate(t.date)} — ${String(t.description||'-').trim()}\n   ${cashWaMoney(t.amount)}`).join('\n');
- const groceries=new Map();const electricity=new Map();
- fixed.forEach(t=>{const c=getCashExpenseClassification(t.description,t);const key=c.category==='Sembako'?(c.item||'Sembako lainnya'):c.category==='Listrik'?(c.electricityName||'Listrik lainnya'):'Lainnya';const map=c.category==='Listrik'?electricity:groceries;const v=map.get(key)||{count:0,total:0};v.count++;v.total+=Number(t.amount||0);map.set(key,v);});
+ const dateShort=d=>{const a=String(d||'').slice(0,10).split('-');return a.length===3?`${a[2]}/${a[1]}/${a[0]}`:formatPaymentDate(d)};
+ const weekday=d=>{const x=new Date(String(d)+'T12:00:00');return new Intl.DateTimeFormat('id-ID',{weekday:'long'}).format(x)};
+ const itemLine=t=>`${dateShort(t.date)} | ${String(t.description||'-').trim()} | ${t.direction==='in'?'Masuk':'Keluar'}: ${cashWaMoney(t.amount)} | Saldo: ${cashWaMoney(t.balance)}`;
+ const electricity=new Map(),groceries=new Map(),otherFixed=[];
+ fixed.forEach(t=>{const c=getCashExpenseClassification(t.description,t);if(c.category==='Listrik'){const name=c.electricityName||'Listrik lainnya';const v=electricity.get(name)||{token:c.electricityToken||'',count:0,total:0,items:[]};v.count++;v.total+=Number(t.amount||0);v.items.push(t);electricity.set(name,v);}else if(c.category==='Sembako'){const name=c.item||String(t.description||'Sembako lainnya').trim();const v=groceries.get(name)||{count:0,total:0,items:[]};v.count++;v.total+=Number(t.amount||0);v.items.push(t);groceries.set(name,v);}else otherFixed.push(t);});
  const lines=[];
- lines.push('🏡 *LAPORAN UANG KAS*','*RUMAH QURAN AL-KHANSA*','📅 Periode: *'+periodName(p)+'*','━━━━━━━━━━━━━━━━━━━━');
- lines.push('💰 *RINGKASAN KAS*',`Saldo awal: ${cashWaMoney(opening)}`,`Uang masuk: ${cashWaMoney(totalIn)} (${incoming.length} transaksi)`,`Uang keluar: ${cashWaMoney(totalOut)} (${outgoing.length} transaksi)`,`Saldo akhir: *${cashWaMoney(after)}*`,'','📊 *REKAP PENGELUARAN*',`Pengeluaran tetap: ${cashWaMoney(fixedTotal)} (${fixed.length} transaksi)`,`Pengeluaran tidak tetap: ${cashWaMoney(variableTotal)} (${variable.length} transaksi)`);
- lines.push('','🧾 *RINCIAN PENGELUARAN TETAP*');
- if(fixed.length)lines.push(fmt(fixed));else lines.push('Tidak ada pengeluaran tetap pada periode ini.');
- lines.push('','🛒 *REKAP SEMBAKO*');
- if([...groceries].length)for(const [name,v] of groceries)lines.push(`• ${name}: ${cashWaMoney(v.total)} (${v.count} transaksi)`);else lines.push('Tidak ada pembelian sembako pada periode ini.');
- lines.push('','⚡ *REKAP PEMBAYARAN LISTRIK*');
- if([...electricity].length)for(const [name,v] of electricity)lines.push(`• ${name}: ${cashWaMoney(v.total)} (${v.count} transaksi)`);else lines.push('Tidak ada pembayaran listrik pada periode ini.');
- lines.push('','🧰 *RINCIAN PENGELUARAN TIDAK TETAP*');
- if(variable.length)lines.push(fmt(variable));else lines.push('Tidak ada pengeluaran tidak tetap pada periode ini.');
- lines.push('','📥 *RINCIAN UANG MASUK*');
- if(incoming.length)lines.push(fmt(incoming));else lines.push('Tidak ada pemasukan pada periode ini.');
- lines.push('','━━━━━━━━━━━━━━━━━━━━',`📌 Jumlah transaksi bulan ini: *${rows.length}*`,`🕒 Dibuat: ${new Date().toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'})}`,'_Laporan dibuat melalui Sistem Administrasi RQ Al-Khansa._');
+ lines.push('*LAPORAN KEUANGAN KAS*','*RUMAH QURAN AL-KHANSA*','Periode: *'+periodName(p)+'*','━━━━━━━━━━━━━━━━━━━━','', '*A. RIWAYAT TRANSAKSI KAS*',`Saldo awal: *${cashWaMoney(opening)}*`,'');
+ if(rows.length){let currentDate='';rows.forEach((t,i)=>{if(t.date!==currentDate){currentDate=t.date;lines.push(`*${weekday(t.date)}, ${dateShort(t.date)}*`);}lines.push(`${i+1}. ${String(t.description||'-').trim()}`,`   ${t.direction==='in'?'Uang masuk':'Uang keluar'}: ${cashWaMoney(t.amount)}`,`   Saldo: *${cashWaMoney(t.balance)}*`);});}else lines.push('Tidak ada transaksi pada periode ini.');
+ lines.push('','━━━━━━━━━━━━━━━━━━━━','*B. REKAPITULASI KAS*',`Total uang masuk: ${cashWaMoney(totalIn)} (${incoming.length} transaksi)`,`Total uang keluar: ${cashWaMoney(totalOut)} (${outgoing.length} transaksi)`,`Jumlah transaksi: ${rows.length}`,`*SALDO AKHIR: ${cashWaMoney(after)}*`,'','━━━━━━━━━━━━━━━━━━━━','*C. TOTAL PENGELUARAN BERDASARKAN JENIS*',`Pengeluaran tetap: ${cashWaMoney(fixedTotal)} (${fixed.length} transaksi)`,`Pengeluaran tidak tetap: ${cashWaMoney(variableTotal)} (${variable.length} transaksi)`,`*Total pengeluaran: ${cashWaMoney(totalOut)}*`,'','━━━━━━━━━━━━━━━━━━━━','*D. RINCIAN PENGELUARAN TETAP*');
+ lines.push('','*1. PEMBAYARAN LISTRIK*');
+ if(electricity.size){let no=0;for(const [name,v] of electricity){lines.push(`*${name}*`);v.items.forEach(t=>{no++;lines.push(`${no}. ${dateShort(t.date)} — ${cashWaMoney(t.amount)}`);if(v.token)lines.push(`   No. token: ${v.token}`);});lines.push(`Subtotal ${name}: *${cashWaMoney(v.total)}*`,'');}}else lines.push('Tidak ada transaksi listrik.');
+ lines.push('*2. PEMBELIAN SEMBAKO*');
+ if(groceries.size){let no=0;for(const [name,v] of groceries){v.items.forEach(t=>{no++;lines.push(`${no}. ${dateShort(t.date)} — *${name}*`, `   Nominal: ${cashWaMoney(t.amount)}`);});lines.push(`Subtotal ${name}: *${cashWaMoney(v.total)}*`,'');}}else lines.push('Tidak ada pembelian sembako.');
+ lines.push('*3. KEPERLUAN TETAP LAINNYA*');
+ if(otherFixed.length){otherFixed.forEach((t,i)=>lines.push(`${i+1}. ${dateShort(t.date)} — *${String(t.description||'-').trim()}*`,`   Nominal: ${cashWaMoney(t.amount)}`));lines.push(`Subtotal keperluan tetap lainnya: *${cashWaMoney(sum(otherFixed))}*`);}else lines.push('Tidak ada transaksi lainnya.');
+ lines.push('','━━━━━━━━━━━━━━━━━━━━','*E. RINCIAN PENGELUARAN TIDAK TETAP*');
+ if(variable.length)variable.forEach((t,i)=>lines.push(`${i+1}. ${dateShort(t.date)} | ${String(t.description||'-').trim()} | ${cashWaMoney(t.amount)}`));else lines.push('Tidak ada pengeluaran tidak tetap.');
+ lines.push(`*Total pengeluaran tidak tetap: ${cashWaMoney(variableTotal)}*`,'','━━━━━━━━━━━━━━━━━━━━',`*SALDO KAS AKHIR: ${cashWaMoney(after)}*`,'','Administrasi Rumah Quran Al-Khansa');
  const area=document.getElementById('cash-wa-report-text');if(area)area.value=lines.join('\n');
 }
 async function copyCashWhatsAppReport(){
  const area=document.getElementById('cash-wa-report-text'),status=document.getElementById('cash-wa-copy-status');if(!area)return;
  const value=area.value||'';
  try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(value);else{area.focus();area.select();area.setSelectionRange(0,value.length);if(!document.execCommand('copy'))throw new Error('copy failed');}
-  if(status){status.hidden=false;status.textContent='✅ Laporan berhasil disalin. Sekarang tempelkan ke grup atau chat WhatsApp.';}
+  if(status){status.hidden=false;status.textContent='Laporan berhasil disalin. Sekarang tempelkan ke grup atau chat WhatsApp.';}
  }catch(e){area.focus();area.select();if(status){status.hidden=false;status.textContent='Silakan tekan lama pada teks laporan, lalu pilih Salin.';}}
 }
 function shareCashWhatsAppReport(){
