@@ -322,6 +322,35 @@ table{border-collapse:collapse;width:100%;font-size:12px}th{text-align:left;colo
 #cash-confirm-modal.cash-expense-fixed #cash-confirm-title{color:#b4232d}
 #cash-confirm-modal.cash-expense-variable .payment-confirm-card{border-top:7px solid #f28c28}
 #cash-confirm-modal.cash-expense-variable #cash-confirm-title{color:#c56a12}
+
+/* Warna modal konfirmasi mengikuti metode pembayaran: Cash hijau, Transfer biru */
+#payment-confirm-modal.payment-confirm-cash .payment-confirm-card{
+ background:linear-gradient(145deg,#f0fbf4 0%,#ffffff 58%,#e5f6eb 100%);
+ border:2px solid #24945d;border-left:9px solid #16834f;
+}
+#payment-confirm-modal.payment-confirm-cash #payment-confirm-title{color:#116b40}
+#payment-confirm-modal.payment-confirm-cash #payment-confirm-details{background:#f7fff9;border-color:#a8d9ba}
+#payment-confirm-modal.payment-confirm-cash .confirm-total strong{color:#16834f}
+#payment-confirm-modal.payment-confirm-cash #payment-confirm-ok{background:#16834f}
+#payment-confirm-modal.payment-confirm-transfer .payment-confirm-card{
+ background:linear-gradient(145deg,#eff6ff 0%,#ffffff 58%,#e4efff 100%);
+ border:2px solid #3983d4;border-left:9px solid #2167b5;
+}
+#payment-confirm-modal.payment-confirm-transfer #payment-confirm-title{color:#174f91}
+#payment-confirm-modal.payment-confirm-transfer #payment-confirm-details{background:#f7faff;border-color:#a9c9ef}
+#payment-confirm-modal.payment-confirm-transfer .confirm-total strong{color:#2167b5}
+#payment-confirm-modal.payment-confirm-transfer #payment-confirm-ok{background:#2167b5}
+#payment-confirm-modal.payment-confirm-cash .payment-confirm-actions #payment-confirm-cancel{background:#647b6d}
+#payment-confirm-modal.payment-confirm-transfer .payment-confirm-actions #payment-confirm-cancel{background:#647b91}
+body.dark-mode #payment-confirm-modal.payment-confirm-cash .payment-confirm-card{background:linear-gradient(145deg,#173c2b,#203b31);color:#effff4}
+body.dark-mode #payment-confirm-modal.payment-confirm-transfer .payment-confirm-card{background:linear-gradient(145deg,#193657,#20374f);color:#eff6ff}
+body.dark-mode #payment-confirm-modal.payment-confirm-cash #payment-confirm-details{background:#1d4934;border-color:#397b56}
+body.dark-mode #payment-confirm-modal.payment-confirm-transfer #payment-confirm-details{background:#1d4164;border-color:#3e6e9e}
+body.dark-mode #payment-confirm-modal.payment-confirm-cash .confirm-summary-row strong,
+body.dark-mode #payment-confirm-modal.payment-confirm-transfer .confirm-summary-row strong,
+body.dark-mode #payment-confirm-modal.payment-confirm-cash .confirm-summary-list,
+body.dark-mode #payment-confirm-modal.payment-confirm-transfer .confirm-summary-list{color:#f4f8fc}
+
 /* Modal konfirmasi pembayaran dan notifikasi sukses internal website */
 .payment-confirm-overlay{
  position:fixed;inset:0;z-index:12000;background:rgba(15,27,43,.58);
@@ -2683,6 +2712,11 @@ function openPaymentConfirm(batch){
  const months=batch.periods.map(periodName).join(', ');
  const totalRows=batch.students.length*batch.periods.length;
  const totalAmount=batch.amount*totalRows;
+ const confirmModal=document.getElementById('payment-confirm-modal');
+ confirmModal.classList.remove('payment-confirm-cash','payment-confirm-transfer');
+ const paymentMethod=String(batch.common?.method||'').trim().toLowerCase();
+ if(paymentMethod==='cash')confirmModal.classList.add('payment-confirm-cash');
+ else if(paymentMethod==='transfer')confirmModal.classList.add('payment-confirm-transfer');
  document.getElementById('payment-confirm-details').innerHTML=
   `<div class="confirm-summary-row"><span>Nama santri</span><strong>${batch.students.length} santri</strong></div>
    <div class="confirm-summary-list">${escapePaymentText(names).replace(/\n/g,'<br>')}</div>
