@@ -1314,13 +1314,17 @@ body.dark-mode #page-tagihan #due-summary .stat {
 /* Pastikan warna sel total Cash dan Transfer tetap konsisten meskipun sel Total memakai colspan */
 .financial-table .cash-cell,.financial-table tfoot .cash-cell{background:#166534!important;color:#fff!important;border-color:#14532d!important;font-weight:800!important}
 .financial-table .transfer-cell,.financial-table tfoot .transfer-cell{background:#1e40af!important;color:#fff!important;border-color:#1e3a8a!important;font-weight:800!important}
-.financial-unpaid-lists{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
-.unpaid-class{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--surface)}
-.unpaid-class h4{margin:0 0 8px;color:var(--text);font-size:14px}
-.unpaid-class ol{margin:0;padding-left:22px;line-height:1.7}
+.financial-unpaid-lists{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px;align-items:stretch}
+.unpaid-class{border:2px solid #b8cbd8;border-radius:15px;padding:16px;background:var(--surface);box-shadow:0 3px 10px rgba(25,55,80,.07);min-width:0;overflow:hidden}
+.unpaid-class h4{margin:-16px -16px 13px;padding:13px 16px;background:#eaf2f8;border-bottom:2px solid #b8cbd8;border-radius:12px 12px 0 0;color:#20384c;font-size:15px;line-height:1.45;font-weight:800}
+.unpaid-class>ol{margin:0;padding-left:23px;line-height:1.8}
+.unpaid-class li{padding:2px 0;overflow-wrap:anywhere}
 .unpaid-class small{color:var(--muted)}
+.unpaid-class .paid-students-section{margin:15px -2px 0;padding:13px 10px 2px;border-top:2px dashed #b8cbd8;background:rgba(22,163,74,.045);border-radius:0 0 9px 9px}
+.unpaid-class .paid-students-section h5{font-size:14px;margin:0 0 9px;color:#15803d}
+.unpaid-class .paid-students-section ol{margin:0;padding-left:23px;line-height:1.8}
 .paid-all{margin:0;color:#15803d;font-weight:700}
-@media(max-width:650px){.financial-unpaid-lists{grid-template-columns:1fr}}
+@media(max-width:900px){.financial-unpaid-lists{grid-template-columns:1fr;gap:14px}.unpaid-class{padding:15px}.unpaid-class h4{margin:-15px -15px 12px;padding:13px 15px;font-size:15px}}
 .financial-recap-note{font-size:12px;color:var(--muted);line-height:1.6}
 body.dark-mode .financial-method-card{color:#fff!important}\nbody.dark-mode .financial-method-card h3,body.dark-mode .financial-method-line,body.dark-mode .financial-method-line b,body.dark-mode .financial-method-total{color:#fff!important}
 body.dark-mode .financial-table th{background:#26394a!important;color:#f2f6fa!important}
