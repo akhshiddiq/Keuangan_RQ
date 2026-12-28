@@ -1884,60 +1884,51 @@ body.dark-mode .paid-students-section h5{color:#86efac}
 </main>
 </div>
 <script>
-// Penyimpanan aman: localStorage menjadi sumber utama yang sinkron dan persisten.
-// Jangan membaca window.storage lebih dahulu: pada sejumlah host API tersebut async
-// (mengembalikan Promise), sedangkan aplikasi ini memakai pola baca/tulis sinkron.
+// Penyimpanan aplikasi: IndexedDB adalah satu-satunya sumber utama database.
+// Local Storage tetap dipakai hanya untuk preferensi dan penanda kecil.
 const __memoryStore = Object.create(null);
+let __rqLastSavePromise = Promise.resolve(true);
 const storage = {
  persistentAvailable:false,
  getItem(key){
-  try {
-   const v=window.localStorage.getItem(key);
-   if(v!==null){this.persistentAvailable=true;return v;}
-  } catch(e){}
-  // Kompatibilitas hanya untuk host lama yang benar-benar sinkron. Promise diabaikan.
-  try {
-   if(window.storage && typeof window.storage.getItem==='function'){
-    const v=window.storage.getItem(key);
-    if(v && typeof v.then==='function')return __memoryStore[key]??null;
-    if(v!==null&&v!==undefined)return v;
-   }
-  } catch(e){}
+  if(key==='rqalkhansa_spp_v1' && Object.prototype.hasOwnProperty.call(__memoryStore,key)) return __memoryStore[key];
+  try { const v=window.localStorage.getItem(key); if(v!==null){this.persistentAvailable=true;return v;} } catch(e) {}
   return __memoryStore[key]??null;
  },
  setItem(key,value){
-  const v=String(value);__memoryStore[key]=v;
-  let localSaved=false;
-  try { window.localStorage.setItem(key,v);this.persistentAvailable=true;localSaved=true; }
-  catch(e) { console.warn('localStorage gagal menyimpan:',e); }
-  if(key==='rqalkhansa_spp_v1'&&__rqIdbReady){
-   __rqIdbWrite(key,v).catch(e=>console.error('Data belum tersimpan ke IndexedDB:',e));
-   return true;
-  }
-  if(localSaved)return true;
-  // Kompatibilitas host lama hanya jika operasi benar-benar sinkron.
-  try {
-   if(window.storage && typeof window.storage.setItem==='function'){
-    const result=window.storage.setItem(key,v);
-    if(result && typeof result.then==='function'){result.catch?.(e=>console.warn('Penyimpanan host gagal:',e));return false;}
-    this.persistentAvailable=true;return true;
+  const v=String(value);
+  if(key==='rqalkhansa_spp_v1'){
+   __memoryStore[key]=v;
+   if(!__rqIdbReady || !__rqIdb){
+    console.warn('Database belum siap di IndexedDB; perubahan belum dinyatakan tersimpan.');
+    return Promise.resolve(false);
    }
-  } catch(e) { console.warn('Penyimpanan host gagal:',e); }
-  console.warn('Penyimpanan permanen tidak tersedia; data hanya tersimpan selama sesi ini.');
-  return false;
+   __rqLastSavePromise=__rqIdbWrite(key,v).then(()=>true).catch(err=>{
+    console.error('Gagal menyimpan database ke IndexedDB:',err);
+    showAppNotice('Penyimpanan gagal','Perubahan belum berhasil disimpan ke IndexedDB. Jangan tutup halaman. Periksa ruang penyimpanan perangkat dan buat backup jika masih memungkinkan.');
+    return false;
+   });
+   return __rqLastSavePromise;
+  }
+  __memoryStore[key]=v;
+  try{window.localStorage.setItem(key,v);this.persistentAvailable=true;return true;}
+  catch(e){console.warn('Local Storage gagal menyimpan pengaturan:',e);return false;}
  },
  removeItem(key){
   delete __memoryStore[key];
+  if(key==='rqalkhansa_spp_v1'&&__rqIdbReady&&__rqIdb){
+   __rqLastSavePromise=__rqIdbDelete(key).catch(e=>{console.error('Gagal menghapus database IndexedDB:',e);return false;});
+   return __rqLastSavePromise;
+  }
   try{window.localStorage.removeItem(key);}catch(e){}
-  try{if(window.storage&&typeof window.storage.removeItem==='function'){const r=window.storage.removeItem(key);if(r&&typeof r.then==='function')r.catch?.(()=>{});}}catch(e){}
+  return true;
  }
 };
 window.addEventListener('error', e=>{ console.error('SPP error:',e.error||e.message); });
 window.addEventListener('unhandledrejection', e=>{ console.error('SPP async error:',e.reason); });
 
-
-// IndexedDB menjadi penyimpanan utama agar data besar (termasuk foto bukti)
-// tidak bergantung pada kuota localStorage yang kecil di browser HP.
+// Database lokal tunggal: IndexedDB. Local Storage hanya menjadi sumber migrasi
+// satu kali untuk versi aplikasi lama, bukan salinan aktif setelah migrasi.
 let __rqIdb=null;
 let __rqIdbReady=false;
 let __rqIdbWriteQueue=Promise.resolve();
@@ -1947,22 +1938,23 @@ function __rqOpenIdb(){
  return new Promise((resolve,reject)=>{
   if(!('indexedDB' in window)){reject(new Error('IndexedDB tidak didukung browser ini.'));return;}
   const req=indexedDB.open(__rqIdbName,1);
-  req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(__rqIdbStore))db.createObjectStore(__rqIdbStore,{keyPath:'key'});};
+  req.onupgradeneeded=()=>{const idb=req.result;if(!idb.objectStoreNames.contains(__rqIdbStore))idb.createObjectStore(__rqIdbStore,{keyPath:'key'});};
   req.onsuccess=()=>resolve(req.result);
   req.onerror=()=>reject(req.error||new Error('Gagal membuka IndexedDB.'));
-  req.onblocked=()=>reject(new Error('Database lokal sedang terkunci tab lain.'));
+  req.onblocked=()=>reject(new Error('Database lokal sedang terkunci tab lain. Tutup tab aplikasi lain lalu muat ulang.'));
  });
 }
-function __rqIdbRead(key){
+function __rqIdbReadRecord(key){
  return new Promise((resolve,reject)=>{
   const tx=__rqIdb.transaction(__rqIdbStore,'readonly');
   const req=tx.objectStore(__rqIdbStore).get(key);
-  req.onsuccess=()=>resolve(req.result?.value??null);
+  req.onsuccess=()=>resolve(req.result||null);
   req.onerror=()=>reject(req.error||new Error('Gagal membaca IndexedDB.'));
  });
 }
+async function __rqIdbRead(key){const record=await __rqIdbReadRecord(key);return record?.value??null;}
 function __rqIdbWrite(key,value){
- if(!__rqIdb||!__rqIdbReady)return Promise.resolve(false);
+ if(!__rqIdb||!__rqIdbReady)return Promise.reject(new Error('IndexedDB belum siap.'));
  const task=__rqIdbWriteQueue.then(()=>new Promise((resolve,reject)=>{
   const tx=__rqIdb.transaction(__rqIdbStore,'readwrite');
   tx.objectStore(__rqIdbStore).put({key,value:String(value),updatedAt:new Date().toISOString()});
@@ -1970,56 +1962,72 @@ function __rqIdbWrite(key,value){
   tx.onerror=()=>reject(tx.error||new Error('Gagal menyimpan database IndexedDB.'));
   tx.onabort=()=>reject(tx.error||new Error('Penyimpanan IndexedDB dibatalkan.'));
  }));
- __rqIdbWriteQueue=task.catch(err=>{console.error('IndexedDB write gagal:',err);return false;});
+ __rqIdbWriteQueue=task.catch(err=>{console.error('IndexedDB write gagal:',err);});
  return task;
 }
+function __rqIdbDelete(key){
+ if(!__rqIdb)return Promise.reject(new Error('IndexedDB belum siap.'));
+ const task=__rqIdbWriteQueue.then(()=>new Promise((resolve,reject)=>{
+  const tx=__rqIdb.transaction(__rqIdbStore,'readwrite');tx.objectStore(__rqIdbStore).delete(key);
+  tx.oncomplete=()=>resolve(true);tx.onerror=()=>reject(tx.error||new Error('Gagal menghapus data.'));tx.onabort=()=>reject(tx.error||new Error('Penghapusan dibatalkan.'));
+ }));
+ __rqIdbWriteQueue=task.catch(err=>{console.error('IndexedDB delete gagal:',err);});return task;
+}
+function __rqValidDatabase(x){return !!x&&typeof x==='object'&&!Array.isArray(x)&&Array.isArray(x.students)&&Array.isArray(x.transactions)&&Array.isArray(x.types);}
+function __rqParseDatabase(raw){try{const x=JSON.parse(raw);return __rqValidDatabase(x)?x:null;}catch(e){return null;}}
+function __rqChooseMigrationSource(localData,idbData,idbRecord,overlay){
+ return new Promise(resolve=>{
+  const count=x=>`Santri: ${x.students.length} · SPP: ${x.transactions.length} · Kas: ${(x.cashTransactions||[]).length}`;
+  overlay.innerHTML=`<div style="max-width:520px;background:#fff;color:#243746;padding:22px;border-radius:16px;box-shadow:0 10px 35px #0005;text-align:left"><h3 style="margin:0 0 10px">Pemeriksaan migrasi data</h3><p style="line-height:1.5">Ditemukan dua salinan database yang isinya berbeda. Agar tidak salah memilih atau menghilangkan transaksi, tentukan salinan yang ingin dipertahankan.</p><div style="padding:12px;background:#eef5f8;border-radius:10px;margin:10px 0"><b>Local Storage (versi lama)</b><br>${count(localData)}</div><div style="padding:12px;background:#eef5f8;border-radius:10px;margin:10px 0"><b>IndexedDB</b><br>${count(idbData)}<br><small>Pembaruan terakhir: ${idbRecord?.updatedAt?new Date(idbRecord.updatedAt).toLocaleString('id-ID'):'tidak diketahui'}</small></div><p style="font-size:13px;color:#9b3b35">Jangan memilih berdasarkan jumlah saja. Pilih salinan yang Anda yakini berisi perubahan paling baru.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button id="rq-migrate-local" style="flex:1;padding:12px;border:0;border-radius:9px;background:#167f73;color:white;font-weight:700">Gunakan Local Storage</button><button id="rq-migrate-idb" style="flex:1;padding:12px;border:0;border-radius:9px;background:#243746;color:white;font-weight:700">Gunakan IndexedDB</button></div></div>`;
+  const a=overlay.querySelector('#rq-migrate-local'),b=overlay.querySelector('#rq-migrate-idb');
+  a.onclick=()=>resolve(localData);b.onclick=()=>resolve(idbData);
+ });
+}
 async function __rqInitPersistentDatabase(){
- const overlay=document.createElement('div');
- overlay.id='rq-storage-startup';
- overlay.textContent='Memeriksa penyimpanan data...';
- overlay.style.cssText='position:fixed;inset:0;z-index:999999;background:rgba(12,20,26,.94);color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font:600 15px system-ui';
- document.body.appendChild(overlay);
+ const overlay=document.createElement('div');overlay.id='rq-storage-startup';
+ overlay.style.cssText='position:fixed;inset:0;z-index:999999;background:rgba(12,20,26,.94);color:#243746;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;font:600 15px system-ui';
+ overlay.textContent='Memeriksa dan mengamankan penyimpanan data...';document.body.appendChild(overlay);
  try{
   __rqIdb=await __rqOpenIdb();
-  let saved=await __rqIdbRead('rqalkhansa_spp_v1');
-  // Jika versi lama menyimpan melalui API host asinkron, ambil datanya
-  // sebelum membuat database IndexedDB pertama kali.
-  if(!saved){
-   try{
-    if(window.storage&&typeof window.storage.getItem==='function'){
-     const hostValue=await window.storage.getItem('rqalkhansa_spp_v1');
-     if(hostValue!==null&&hostValue!==undefined)saved=typeof hostValue==='string'?hostValue:JSON.stringify(hostValue);
-    }
-   }catch(hostReadError){console.warn('Penyimpanan host lama tidak dapat dibaca:',hostReadError);}
-  }
-  if(saved){
-   const parsed=JSON.parse(saved);
-   if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed)&&Array.isArray(parsed.students)&&Array.isArray(parsed.transactions)&&Array.isArray(parsed.types)){
-    db={...db,...parsed,students:parsed.students,transactions:parsed.transactions,types:parsed.types,
-     cashTransactions:Array.isArray(parsed.cashTransactions)?parsed.cashTransactions:[],
-     settings:parsed.settings&&typeof parsed.settings==='object'?{...db.settings,...parsed.settings}:db.settings,
-     cashOpening:Number.isFinite(Number(parsed.cashOpening))?Number(parsed.cashOpening):0};
-    DB_LOAD_FAILED=false;
-   }else{throw new Error('Data IndexedDB/penyimpanan lama memiliki struktur yang tidak valid. Data tidak ditimpa.');}
-  }
-  __rqIdbReady=true;
+  const idbRecord=await __rqIdbReadRecord('rqalkhansa_spp_v1');
+  const idbData=idbRecord?__rqParseDatabase(idbRecord.value):null;
+  let localRaw=null,localData=null;
+  try{localRaw=window.localStorage.getItem('rqalkhansa_spp_v1');localData=localRaw?__rqParseDatabase(localRaw):null;}catch(e){console.warn('Local Storage lama tidak dapat dibaca:',e);}
+  let selected=null;
+  if(localData&&idbData){
+   if(localRaw===idbRecord.value)selected=idbData;
+   else selected=await __rqChooseMigrationSource(localData,idbData,idbRecord,overlay);
+  }else if(idbData)selected=idbData;
+  else if(localData)selected=localData;
+  else if(!DB_LOAD_FAILED&&__rqValidDatabase(db))selected=db;
+  else throw new Error('Tidak ditemukan database lokal yang valid. Data tidak dibuat ulang agar data lama tidak tertimpa. Pulihkan dari backup JSON yang benar.');
+
+  const defaults={...db};
+  db={...defaults,...selected,students:selected.students,transactions:selected.transactions,types:selected.types,
+   cashTransactions:Array.isArray(selected.cashTransactions)?selected.cashTransactions:[],
+   settings:selected.settings&&typeof selected.settings==='object'?{...defaults.settings,...selected.settings}:defaults.settings,
+   cashOpening:Number.isFinite(Number(selected.cashOpening))?Number(selected.cashOpening):0,
+   cashDescriptions:Array.isArray(selected.cashDescriptions)?selected.cashDescriptions:(defaults.cashDescriptions||[]),
+   groceryItems:Array.isArray(selected.groceryItems)?selected.groceryItems:(defaults.groceryItems||[])};
+  const serialized=JSON.stringify(db);
+  __rqIdbReady=true;__memoryStore['rqalkhansa_spp_v1']=serialized;
+  await __rqIdbWrite('rqalkhansa_spp_v1',serialized);
+  const verified=await __rqIdbRead('rqalkhansa_spp_v1');
+  if(verified!==serialized)throw new Error('Verifikasi setelah migrasi gagal. Data lama tetap dipertahankan; aplikasi tidak mengaktifkan penyimpanan.');
+  DB_LOAD_FAILED=false;
+  // Setelah salinan utama di IndexedDB terverifikasi, hapus hanya salinan database
+  // lama di Local Storage agar tidak muncul konflik migrasi pada pembukaan berikutnya.
+  try{window.localStorage.removeItem('rqalkhansa_spp_v1');}catch(cleanupError){console.warn('Salinan database lama di Local Storage belum dapat dibersihkan:',cleanupError);}
   storage.persistentAvailable=true;
-  // Salin database yang berhasil dimuat ke penyimpanan utama; sekaligus
-  // migrasikan data localStorage lama jika IndexedDB masih kosong.
-  await __rqIdbWrite('rqalkhansa_spp_v1',JSON.stringify(db));
-  try{localStorage.setItem('rqalkhansa_spp_v1',JSON.stringify(db));}catch(e){console.warn('localStorage penuh; data tetap disimpan di IndexedDB.',e);}
-  fillPeriods();
-  refresh();
-  updatePaymentMethodStyle();
+  fillPeriods();refresh();updatePaymentMethodStyle();
   overlay.remove();
-  console.info('Penyimpanan IndexedDB aktif. Santri:',db.students.length,'Transaksi SPP:',db.transactions.length,'Transaksi kas:',db.cashTransactions.length);
+  console.info('IndexedDB aktif sebagai penyimpanan utama. Santri:',db.students.length,'Transaksi SPP:',db.transactions.length,'Transaksi kas:',db.cashTransactions.length);
  }catch(err){
-  console.error('Inisialisasi penyimpanan permanen gagal:',err);
-  overlay.remove();
-  showAppNotice('Penyimpanan permanen belum aktif','Browser HP tidak dapat membuka IndexedDB. Jangan lanjut menginput data sebelum membuka website melalui browser biasa (bukan mode privat) dan mengaktifkan izin penyimpanan situs. Data lama tidak dihapus.');
+  __rqIdbReady=false;
+  console.error('Inisialisasi penyimpanan permanen gagal:',err);overlay.remove();
+  showAppNotice('Penyimpanan permanen belum aktif','Aplikasi tidak akan menganggap perubahan tersimpan. Jangan input data dulu. Periksa izin penyimpanan browser atau pulihkan backup JSON yang valid. Data lama tidak dihapus.');
  }
 }
-
 const KEY='rqalkhansa_spp_v1';
 const months=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const now=new Date(), iso=d=>{let x=new Date(d.getTime()-d.getTimezoneOffset()*60000);return x.toISOString().slice(0,10)}, rupiah=n=>'Rp '+Number(n||0).toLocaleString('id-ID'), monthKey=(y,m)=>`${y}-${String(m+1).padStart(2,'0')}`, currentPeriod=monthKey(now.getFullYear(),now.getMonth());
@@ -2110,9 +2118,10 @@ function load(){
  }
 }
 function save(){
- const ok=storage.setItem(KEY,JSON.stringify(db));
- if(!ok)console.warn('Peringatan: perubahan belum terjamin tersimpan permanen pada perangkat ini.');
+ const result=storage.setItem(KEY,JSON.stringify(db));
+ if(result===false)console.warn('Peringatan: perubahan belum terjamin tersimpan permanen pada perangkat ini.');
  refresh();
+ return result&&typeof result.then==='function'?result:Promise.resolve(result!==false);
 }
 if(!Array.isArray(db.types))db.types=['SPP Bulanan','Uang Pendaftaran','Infaq','Buku','Donasi'];
 db.types=db.types.filter(t=>String(t).trim().toLowerCase()!=='lain-lain');
@@ -3850,7 +3859,6 @@ function editCashDescription(i){const old=db.cashDescriptions[i];if(old===undefi
 function removeCashDescription(i){if(!db.cashDescriptions[i])return;if(confirm('Hapus saran keterangan ini dari dropdown? Riwayat transaksi yang sudah tersimpan tidak akan berubah.')){db.cashDescriptions.splice(i,1);save()}}
 
 function saveSettings(){db.settings.name=document.getElementById('setting-name').value.trim()||'Rumah Quran Al-Khansa';db.settings.sub=document.getElementById('setting-sub').value.trim();save();alert('Pengaturan disimpan.')}
-function exportCSV(){let rows=[['Tanggal','Nama Santri','Kelas','Ustadz','Periode','Jenis','Pembayaran via','Nominal','Catatan'],...db.transactions.map(t=>{let s=db.students.find(x=>x.id===t.studentId)||{};return [t.date,s.name||'Santri dihapus',s.clas||'',s.teacher||'',periodName(t.period),t.type,t.method,t.amount,t.note||'']})];let csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');download(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),'rekap-spp-rq-al-khansa.csv')}
 const BACKUP_SEQ_KEY='rqalkhansa_backup_sequence_v1';
 const BACKUP_LAST_KEY='rqalkhansa_backup_last_v1';
 const BACKUP_AUTO_SLOT_KEY='rqalkhansa_backup_auto_slot_v1';
@@ -3974,15 +3982,16 @@ async function restoreData(){
  }catch(e){showAppNotice('Backup tidak valid','File JSON tidak dapat dibaca atau strukturnya tidak sesuai. Data saat ini tidak diubah.');return;}
  const accepted=await askRestoreConfirmation(f.name);
  if(!accepted)return;
+ const previous=db;
  try{
-  db=x;save();
+  db=x;const persisted=await save();if(!persisted)throw new Error('IndexedDB gagal menyimpan backup.');
   const studentCount=(db.students||[]).length,transactionCount=(db.transactions||[]).length,cashCount=(db.cashTransactions||[]).length;
   showAppNotice('Backup berhasil dipulihkan',`Data berhasil dipulihkan dari ${f.name}. Data santri: ${studentCount}. Transaksi SPP: ${transactionCount}. Transaksi kas: ${cashCount}.`);
   const title=document.getElementById('restore-drop-title'),name=document.getElementById('restore-file-name');
   if(title)title.textContent='Tarik dan letakkan file backup JSON di sini';
   if(name)name.textContent='Belum ada file dipilih';
   const input=document.getElementById('restore-file');if(input)input.value='';
- }catch(e){showAppNotice('Pemulihan gagal','Data backup tidak berhasil disimpan pada perangkat ini. Silakan periksa ruang penyimpanan dan coba kembali.');}
+ }catch(e){db=previous;refresh();showAppNotice('Pemulihan gagal','Data backup tidak berhasil disimpan pada perangkat ini. Data sebelumnya tetap digunakan. Periksa ruang penyimpanan dan coba kembali.');}
 }
 
 // Integrasi Google Drive melalui Google Identity Services (OAuth 2.0).
@@ -4251,22 +4260,38 @@ async function fetchLatestGoogleDriveData(){
   const box=document.getElementById('gdrive-restore-file-table');if(box)box.textContent=e.message;
  }finally{if(button)button.disabled=!googleDriveAccessToken;}
 }
-function applyLatestGoogleDriveData(){
+async function applyLatestGoogleDriveData(){
  if(!GDRIVE_LATEST_REMOTE_DATA||!GDRIVE_LATEST_REMOTE_FILE){gdriveRestoreMessage('Ambil data Google Drive terlebih dahulu.',true);return;}
  const ok=confirm('PERHATIAN: Data yang tersimpan pada perangkat ini akan diganti dengan data dari Google Drive. Sebaiknya unduh backup data lokal terlebih dahulu. Lanjutkan penggantian?');if(!ok)return;
- try{const replacement=JSON.parse(JSON.stringify(GDRIVE_LATEST_REMOTE_DATA));db=replacement;storage.setItem(KEY,JSON.stringify(replacement));refresh();gdriveRestoreMessage('Berhasil! Data website sekarang menggunakan file Google Drive: '+GDRIVE_LATEST_REMOTE_FILE.name);const apply=document.getElementById('gdrive-restore-apply');if(apply)apply.disabled=true;alert('Data website berhasil diganti dengan data dari Google Drive.');}
- catch(e){gdriveRestoreMessage('Penggantian data gagal: '+e.message,true);}
+ const previous=db;
+ try{
+  const replacement=JSON.parse(JSON.stringify(GDRIVE_LATEST_REMOTE_DATA));
+  if(!__rqValidDatabase(replacement))throw new Error('Struktur backup Google Drive tidak valid.');
+  if(!Array.isArray(replacement.cashTransactions))replacement.cashTransactions=[];
+  db=replacement;const saved=await storage.setItem(KEY,JSON.stringify(replacement));
+  if(!saved)throw new Error('IndexedDB gagal menyimpan data dari Google Drive.');
+  const verify=await __rqIdbRead(KEY);if(verify!==JSON.stringify(replacement))throw new Error('Verifikasi data setelah pemulihan gagal.');
+  refresh();gdriveRestoreMessage('Berhasil! Data website sekarang menggunakan file Google Drive: '+GDRIVE_LATEST_REMOTE_FILE.name);
+  const apply=document.getElementById('gdrive-restore-apply');if(apply)apply.disabled=true;alert('Data website berhasil dipulihkan dan diverifikasi di IndexedDB.');
+ }catch(e){db=previous;refresh();gdriveRestoreMessage('Penggantian data gagal: '+e.message,true);}
 }
 
-function readLatestSavedDatabase(){
- const raw=storage.getItem(KEY);
- if(!raw)throw new Error('Belum ada data tersimpan pada perangkat ini.');
- let snapshot;
- try{snapshot=JSON.parse(raw);}catch(e){throw new Error('Data tersimpan tidak dapat dibaca sebagai JSON.');}
- if(!snapshot||typeof snapshot!=='object'||!Array.isArray(snapshot.students)||!Array.isArray(snapshot.transactions)||!Array.isArray(snapshot.types)){
-  throw new Error('Struktur data tersimpan tidak lengkap. Sinkronisasi dibatalkan agar tidak mengunggah data yang keliru.');
- }
+async function readLatestSavedDatabase(){
+ if(__rqPersistentInitPromise)await __rqPersistentInitPromise;
+ if(!__rqIdbReady||!__rqIdb)throw new Error('IndexedDB belum siap. Backup dibatalkan.');
+ await __rqLastSavePromise;
+ await __rqIdbWriteQueue;
+ const raw=await __rqIdbRead(KEY);
+ if(!raw)throw new Error('Database utama IndexedDB kosong. Backup dibatalkan agar tidak mengirim data kosong.');
+ let snapshot;try{snapshot=JSON.parse(raw);}catch(e){throw new Error('Database IndexedDB tidak dapat dibaca sebagai JSON.');}
+ if(!__rqValidDatabase(snapshot))throw new Error('Struktur database IndexedDB tidak valid. Backup dibatalkan.');
  if(!Array.isArray(snapshot.cashTransactions))snapshot.cashTransactions=[];
+ if(!Array.isArray(snapshot.cashDescriptions))snapshot.cashDescriptions=[];
+ if(!Array.isArray(snapshot.groceryItems))snapshot.groceryItems=[];
+ const live=JSON.stringify(db);
+ if(live!==raw)throw new Error('Data yang tampil di aplikasi belum sama dengan database IndexedDB. Tunggu penyimpanan selesai lalu coba backup kembali.');
+ const total=snapshot.students.length+snapshot.transactions.length+snapshot.cashTransactions.length;
+ if(total===0)throw new Error('Backup dibatalkan karena seluruh data utama kosong.');
  return snapshot;
 }
 async function syncLatestDataToDrive(){
@@ -4277,7 +4302,7 @@ async function syncLatestDataToDrive(){
  const resultItems=[];
  try{
   gdriveActivity(true,'Membaca data terbaru yang sudah tersimpan di perangkat...');
-  let latest=readLatestSavedDatabase();
+  let latest=await readLatestSavedDatabase();
   db=latest;
   const localSummary=`${latest.students.length} santri · ${latest.transactions.length} transaksi SPP · ${latest.cashTransactions.length} transaksi kas`;
   resultItems.push('Data lokal terbaru dibaca: '+localSummary);
@@ -4288,7 +4313,7 @@ async function syncLatestDataToDrive(){
   await syncGoogleDriveProofs();
 
   // Baca ulang setelah arsip agar metadata driveFileId ikut masuk ke backup JSON.
-  latest=readLatestSavedDatabase();
+  latest=await readLatestSavedDatabase();
   db=latest;
   const sessionFolder=await gdriveGetSessionFolder();
   const folder=await gdriveFindOrCreateFolder('File Data JSON',sessionFolder);
@@ -4320,13 +4345,40 @@ async function syncLatestDataToDrive(){
 async function uploadBackupToDrive(){
  GDRIVE_ACTIVE_SESSION_FOLDER_ID='';
  if(!googleDriveAccessToken){gdriveStatus('Hubungkan Google Drive terlebih dahulu.',true);return;}
- const button=document.getElementById('gdrive-backup-btn');if(button)button.disabled=true;gdriveActivity(true,'Sedang menyiapkan File Data JSON...');
+ const button=document.getElementById('gdrive-backup-btn');if(button)button.disabled=true;
+ gdriveActivity(true,'Memeriksa database lokal sebelum backup...');
  try{
-  const sessionFolder=await gdriveGetSessionFolder(),folder=await gdriveFindOrCreateFolder('File Data JSON',sessionFolder),now=new Date(),stamp=`${String(now.getDate()).padStart(2,'0')}-${String(now.getMonth()+1).padStart(2,'0')}-${now.getFullYear()}_${String(now.getHours()).padStart(2,'0')}-${String(now.getMinutes()).padStart(2,'0')}-${String(now.getSeconds()).padStart(2,'0')}`,blob=new Blob([JSON.stringify(readLatestSavedDatabase(),null,2)],{type:'application/json'}),fileName=`DATA_KEUANGAN_RQ_ALKHANSA_${stamp}.json`;
-  gdriveActivity(true,'Sedang mengirim File Data JSON ke Google Drive...');setGoogleDriveProgress(0,'Mengirim File Data JSON','Menyiapkan File Data JSON.','backup');
-  const result=await gdriveUploadBlob(blob,fileName,folder,p=>setGoogleDriveProgress(p,'Mengirim File Data JSON',`Progres unggah ${p}%`,'backup'));if(!result?.id)throw new Error('Google Drive tidak mengembalikan ID file.');
-  const status=document.getElementById('gdrive-sync-status');if(status)status.textContent='File Data JSON terkirim';gdriveStatus('File Data JSON berhasil dikirim ke Google Drive: '+result.name);setGoogleDriveProgress(100,'Pengiriman File Data JSON selesai','File berhasil disimpan pada folder sesi → File Data JSON.','backup');showGoogleDriveResult('File Data JSON berhasil dikirim','1 file berhasil disimpan ke Google Drive.',[`Berhasil: ${result.name}`]);
- }catch(e){gdriveStatus('Pengiriman File Data JSON gagal: '+e.message,true);setGoogleDriveProgress(100,'Pengiriman File Data JSON gagal',e.message,'backup');showGoogleDriveResult('Pengiriman File Data JSON gagal',e.message,[]);}finally{gdriveActivity(false);if(button)button.disabled=!googleDriveAccessToken;}
+  // Ambil snapshot tervalidasi SEBELUM membuat folder atau mengunggah file.
+  const snapshot=await readLatestSavedDatabase();
+  const summary=`${snapshot.students.length} santri · ${snapshot.transactions.length} transaksi SPP · ${snapshot.cashTransactions.length} transaksi kas`;
+  const sessionFolder=await gdriveGetSessionFolder();
+  const folder=await gdriveFindOrCreateFolder('File Data JSON',sessionFolder);
+  const now=new Date();
+  const stamp=`${String(now.getDate()).padStart(2,'0')}-${String(now.getMonth()+1).padStart(2,'0')}-${now.getFullYear()}_${String(now.getHours()).padStart(2,'0')}-${String(now.getMinutes()).padStart(2,'0')}-${String(now.getSeconds()).padStart(2,'0')}`;
+  const blob=new Blob([JSON.stringify(snapshot,null,2)],{type:'application/json'});
+  const fileName=`DATA_KEUANGAN_RQ_ALKHANSA_${stamp}.json`;
+  gdriveActivity(true,'Mengirim snapshot tervalidasi ke Google Drive...');
+  setGoogleDriveProgress(0,'Mengirim File Data JSON','Menyiapkan '+summary,'backup');
+  const result=await gdriveUploadBlob(blob,fileName,folder,p=>setGoogleDriveProgress(p,'Mengirim File Data JSON',`Progres unggah ${p}%`,'backup'));
+  if(!result?.id)throw new Error('Google Drive tidak mengembalikan ID file.');
+
+  // Baca kembali file dari Drive untuk memastikan yang tersimpan bukan JSON kosong/rusak.
+  gdriveActivity(true,'Memverifikasi file backup yang baru diunggah...');
+  const remote=await gdriveApi('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(result.id)+'?alt=media');
+  if(!remote||!Array.isArray(remote.students)||!Array.isArray(remote.transactions)||!Array.isArray(remote.types))throw new Error('File sudah diunggah tetapi verifikasi isi JSON gagal. Jangan hapus backup lama.');
+  const remoteCounts=`${remote.students.length} santri · ${remote.transactions.length} transaksi SPP · ${(remote.cashTransactions||[]).length} transaksi kas`;
+  if(remote.students.length!==snapshot.students.length||remote.transactions.length!==snapshot.transactions.length||(remote.cashTransactions||[]).length!==snapshot.cashTransactions.length){
+   throw new Error('Verifikasi jumlah data tidak cocok. Lokal: '+summary+'. Google Drive: '+remoteCounts+'. Backup lama tetap dipertahankan.');
+  }
+  const status=document.getElementById('gdrive-sync-status');if(status)status.textContent='Backup berhasil diverifikasi';
+  gdriveStatus('Backup Google Drive berhasil dan sudah diverifikasi: '+result.name+' · '+remoteCounts);
+  setGoogleDriveProgress(100,'Backup berhasil diverifikasi','Data yang tersimpan di Google Drive cocok dengan database lokal.','backup');
+  showGoogleDriveResult('Backup Google Drive berhasil',`File berhasil diunggah dan diverifikasi. Isi backup: ${remoteCounts}.`,[`File: ${result.name}`,`Folder: ${getGoogleDriveMainFolderName()} / ${gdriveSessionFolderName(now)} / File Data JSON`,`Verifikasi: berhasil; jumlah data cocok.`]);
+ }catch(e){
+  gdriveStatus('Backup Google Drive gagal/ belum terverifikasi: '+e.message,true);
+  setGoogleDriveProgress(100,'Backup gagal atau belum terverifikasi',e.message,'backup');
+  showGoogleDriveResult('Backup Google Drive belum berhasil diverifikasi',e.message,[]);
+ }finally{gdriveActivity(false);if(button)button.disabled=!googleDriveAccessToken;}
 }
 updateGoogleDriveUI();renderGoogleDriveMainFolderSetting();
 
@@ -4388,7 +4440,9 @@ function closeAppNotice(){
 })();
 
 // Aktifkan pemulihan IndexedDB setelah semua fungsi aplikasi terdefinisi.
-__rqInitPersistentDatabase();
+// Simpan promise agar proses backup menunggu inisialisasi database selesai.
+let __rqPersistentInitPromise=null;
+__rqPersistentInitPromise=__rqInitPersistentDatabase();
 </script>
 
 <div id="quick-scroll-controls" class="quick-scroll-controls no-print" aria-label="Navigasi cepat halaman">
