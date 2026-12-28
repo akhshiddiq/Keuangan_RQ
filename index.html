@@ -4628,6 +4628,25 @@ body.dark-mode .cash-expense-accordion{background:#1c2b38;border-color:#40576b}
 body.dark-mode .cash-expense-accordion summary{color:#edf4fa}
 body.dark-mode .cash-expense-accordion summary:hover{background:#263b4c}
 </style>
+
+
+<style id="rq-cash-input-layout-fix-v1">
+/* Perbaikan tata letak keyboard angka agar tidak menyempitkan kolom input kas/saldo di HP. */
+#cash-amount-wrap{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:0!important;min-width:0}
+#cash-amount-wrap>input{display:block!important;flex:0 0 auto!important;width:100%!important;min-width:0!important;box-sizing:border-box!important}
+#cash-amount-wrap>.rq-vkb-number{display:block!important;flex:0 0 auto!important;width:100%!important;min-width:0!important;box-sizing:border-box!important}
+#cash-amount-wrap>.cash-input-clear{z-index:6}
+.toolbar:has(>#cash-opening){display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:stretch;gap:9px}
+.toolbar:has(>#cash-opening)>#cash-opening{width:100%!important;min-width:0!important;box-sizing:border-box!important}
+.toolbar:has(>#cash-opening)>.rq-vkb-number{grid-column:1/-1;display:block!important;width:100%!important;min-width:0!important;margin-top:0!important}
+.toolbar:has(>#cash-opening)>.rq-clear-btn{grid-column:2;grid-row:1}
+.rq-vkb-number .rq-vkb-toggle{display:block;width:100%;box-sizing:border-box;white-space:normal}
+@media(max-width:650px){
+ #cash-form #cash-amount-wrap{width:100%;}
+ #cash-form #cash-amount-wrap>.rq-vkb-number{width:100%;}
+ .toolbar:has(>#cash-opening){grid-template-columns:minmax(0,1fr) auto!important}
+}
+</style>
 </body></html>
 <style id="fix-dark-mode-santri-row-hover">
 /* Perbaikan hover tabel Daftar Santri pada mode gelap: teks tetap terbaca */
