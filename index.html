@@ -3133,12 +3133,83 @@ function renderClassSPPDetail(){
  document.getElementById('class-spp-students').innerHTML=rows.map((x,i)=>`<tr><td>${i+1}</td><td><b>${esc(x.student.name)}</b></td><td>${esc(x.student.teacher)}</td><td>${rupiah(x.fee)}</td><td>${rupiah(x.paid)}</td><td>${rupiah(x.due)}</td><td><span class="pill ${x.status==='Lunas'?'':x.status==='Sebagian'?'warn':'red'}">${x.status}</span></td></tr>`).join('')||'<tr><td colspan="7" class="empty">Tidak ada santri pada kategori ini.</td></tr>';
 }
 function exportClassSPP(){
- const period=document.getElementById('class-spp-period')?.value||currentPeriod, data=classSPPData();
- const summary=[['REKAP PEMBAYARAN SPP PER KELAS'],['Periode',periodName(period)],[],['No','Kelas','Jumlah Santri','Total Tagihan','SPP Terkumpul','Tunggakan','Lunas','Belum Lunas'],...data.map((x,i)=>[i+1,x.clas,x.count,x.billed,x.collected,x.arrears,x.paidCount,x.unpaidCount]),['','TOTAL',data.reduce((n,x)=>n+x.count,0),data.reduce((n,x)=>n+x.billed,0),data.reduce((n,x)=>n+x.collected,0),data.reduce((n,x)=>n+x.arrears,0),data.reduce((n,x)=>n+x.paidCount,0),data.reduce((n,x)=>n+x.unpaidCount,0)]];
- const detail=[['RINCIAN SPP SELURUH SANTRI'],['Periode',periodName(period)],[],['No','Nama Santri','Kelas','Pengajar','Tagihan','Sudah Dibayar','Tunggakan','Status']];let no=0;
- data.forEach(c=>c.students.forEach(x=>detail.push([++no,x.student.name,c.clas,x.student.teacher,x.fee,x.paid,x.due,x.status])));
- detail.push([],['','','','','TOTAL',data.reduce((n,c)=>n+c.students.reduce((a,x)=>a+x.paid,0),0),data.reduce((n,c)=>n+c.students.reduce((a,x)=>a+x.due,0),0),'']);
- createExcelWorkbook([{name:'Rekap Per Kelas',rows:summary},{name:'Rincian Santri',rows:detail}],`rekap-spp-perkelas-${period}-rq-al-khansa.xlsx`);
+ const period=document.getElementById('class-spp-period')?.value||currentPeriod;
+ const data=classSPPData();
+ const excelMoney=value=>'Rp. '+Number(value||0).toLocaleString('id-ID');
+ const totalOf=(list,key)=>list.reduce((sum,item)=>sum+Number(item[key]||0),0);
+ const allStudents=data.flatMap(c=>c.students.map(x=>({...x,clas:c.clas,teacher:x.student.teacher||'-'})));
+ const totalBilled=totalOf(allStudents,'fee');
+ const totalPaid=totalOf(allStudents,'paid');
+ const totalDue=totalOf(allStudents,'due');
+ const paidStudents=allStudents.filter(x=>x.paid>0);
+ const unpaidStudents=allStudents.filter(x=>x.paid<=0);
+ const summary=[
+  ['REKAP PEMBAYARAN SPP PER KELAS'],
+  ['Periode',periodName(period)],
+  ['Keterangan','Daftar santri aktif, pembayaran, dan tagihan pada periode terpilih'],
+  [],
+  ['No','Nama Kelas','Jumlah Santri','Total Tagihan','Total Sudah Dibayar','Total Tunggakan','Sudah Bayar','Belum Bayar'],
+  ...data.map((c,i)=>[
+   i+1,c.clas,c.count,excelMoney(c.billed),excelMoney(c.collected),
+   excelMoney(c.arrears),c.students.filter(x=>x.paid>0).length,
+   c.students.filter(x=>x.paid<=0).length
+  ]),
+  [],
+  ['','TOTAL KESELURUHAN',allStudents.length,excelMoney(totalBilled),excelMoney(totalPaid),
+   excelMoney(totalDue),paidStudents.length,unpaidStudents.length],
+  [],
+  ['TOTAL SPP YANG SUDAH DIBAYAR',excelMoney(totalPaid)]
+ ];
+ const detailRows=[
+  ['RINCIAN PEMBAYARAN SPP SELURUH SANTRI'],
+  ['Periode',periodName(period)],
+  [],
+  ['No','Nama Santri','Kelas','Ustadz / Ustadzah','Tagihan','Sudah Dibayar','Sisa Tagihan','Status']
+ ];
+ allStudents.forEach((x,i)=>detailRows.push([
+  i+1,x.student.name,x.clas,x.teacher,excelMoney(x.fee),excelMoney(x.paid),
+  excelMoney(x.due),x.status
+ ]));
+ detailRows.push([],['','','','','TOTAL TAGIHAN',excelMoney(totalPaid),excelMoney(totalDue),'']);
+ const sheets=[
+  {name:'Rekap Per Kelas',rows:summary},
+  {name:'Rincian Semua Santri',rows:detailRows}
+ ];
+ data.forEach(c=>{
+  const paid=c.students.filter(x=>x.paid>0);
+  const unpaid=c.students.filter(x=>x.paid<=0);
+  const rows=[
+   ['REKAP SPP KELAS '+c.clas.toUpperCase()],
+   ['Periode',periodName(period)],
+   ['Jumlah Santri Aktif',c.count],
+   ['Total Tagihan',excelMoney(c.billed)],
+   ['Total Sudah Dibayar',excelMoney(c.collected)],
+   ['Total Tunggakan',excelMoney(c.arrears)],
+   ['Jumlah Sudah Bayar',paid.length],
+   ['Jumlah Belum Bayar',unpaid.length],
+   [],
+   ['DAFTAR SANTRI SUDAH BAYAR (TERMASUK PEMBAYARAN SEBAGIAN)'],
+   ['No','Nama Santri','Ustadz / Ustadzah','Tagihan','Sudah Dibayar','Sisa Tagihan','Status'],
+   ...paid.map((x,i)=>[i+1,x.student.name,x.student.teacher||'-',excelMoney(x.fee),excelMoney(x.paid),excelMoney(x.due),x.status]),
+   ...(paid.length?[]:[['-','Tidak ada santri yang sudah membayar pada periode ini.']]),
+   [],
+   ['DAFTAR SANTRI BELUM BAYAR'],
+   ['No','Nama Santri','Ustadz / Ustadzah','Tagihan','Sudah Dibayar','Sisa Tagihan','Status'],
+   ...unpaid.map((x,i)=>[i+1,x.student.name,x.student.teacher||'-',excelMoney(x.fee),excelMoney(x.paid),excelMoney(x.due),x.status]),
+   ...(unpaid.length?[]:[['-','Semua santri sudah melakukan pembayaran pada periode ini.']]),
+   [],
+   ['TOTAL SUDAH DIBAYAR KELAS '+c.clas.toUpperCase(),excelMoney(c.collected)],
+   ['TOTAL TAGIHAN KELAS '+c.clas.toUpperCase(),excelMoney(c.billed)],
+   ['TOTAL TUNGGAKAN KELAS '+c.clas.toUpperCase(),excelMoney(c.arrears)]
+  ];
+  let sheetName=String(c.clas||'Kelas').replace(/[\\\/?*[\]:]/g,' ').trim().slice(0,25)||'Kelas';
+  let base='Kelas '+sheetName, name=base, suffix=2;
+  while(sheets.some(sh=>sh.name.toLowerCase()===name.toLowerCase())){
+   name=(base.slice(0,27)+` ${suffix++}`).slice(0,31);
+  }
+  sheets.push({name,rows});
+ });
+ createExcelWorkbook(sheets,`rekap-spp-perkelas-${period}-rq-al-khansa.xlsx`);
 }
 function renderReport(){let p=document.getElementById('report-month').value||currentPeriod,a=db.transactions.filter(t=>t.period===p),sum=a.reduce((n,t)=>n+Number(t.amount),0),types=[...new Set(a.map(t=>t.type))];document.getElementById('report-total').textContent=rupiah(sum);document.getElementById('report-count').textContent=a.length;document.getElementById('report-table').innerHTML=types.map(type=>{let x=a.filter(t=>t.type===type);return `<tr><td>${esc(type)}</td><td>${x.length}</td><td>${rupiah(x.reduce((n,t)=>n+Number(t.amount),0))}</td></tr>`}).join('')||'<tr><td colspan="3" class="empty">Belum ada transaksi pada periode ini.</td></tr>'}
 
