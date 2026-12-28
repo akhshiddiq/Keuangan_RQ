@@ -1849,14 +1849,7 @@ body.dark-mode .paid-students-section h5{color:#86efac}
 
   <section class="page" id="page-backup">
    <div class="heading"><div><h1>Backup & Pemulihan Data</h1><p>Pindahkan data antar perangkat atau simpan salinan cadangan. Simpan file backup secara berkala.</p></div></div>
-   <div class="panel backup-schedule-panel">
-    <h3>Pengingat Jadwal Backup</h3>
-    <p style="color:var(--muted)">Jadwal pengingat tersedia pukul 09.00, 15.00, dan 21.00 WIB. Saat waktunya tiba, website hanya memberi pengingat. Backup tidak dibuat atau diunggah otomatis; Anda harus menekan tombol secara manual.</p>
-    <div class="backup-countdown-wrap"><div class="backup-countdown-label">Backup berikutnya dalam</div><div id="backup-countdown" class="backup-countdown">--:--:--</div><div id="backup-next-label" class="backup-next-label">Menyiapkan jadwal...</div></div>
-    <div class="backup-status-grid"><div><span>Backup terakhir</span><strong id="backup-last-time">Belum ada</strong></div><div><span>Nomor berikutnya</span><strong id="backup-next-number">0001</strong></div><div><span>Jadwal WIB</span><strong>09.00 · 15.00 · 21.00</strong></div></div>
-    <div id="backup-status-message" class="backup-status-message" role="status">Pengingat jadwal aktif. Backup hanya dilakukan setelah Anda menekan tombol.</div>
-    <button class="btn" onclick="backupData()">Unduh Backup Sekarang</button>
-   </div>
+   
    <div class="panel" id="google-drive-sync-panel">
     <h3 id="gdrive-sync-panel-title">Integrasi Google Drive</h3>
     <p style="color:var(--muted)">Hubungkan akun Google untuk menyimpan salinan data dan mengarsipkan bukti pembayaran. Data utama tetap tersimpan di perangkat ini.</p>
@@ -4460,7 +4453,7 @@ db.transactions=db.transactions.filter(x=>x&&typeof x==='object'&&x.studentId).m
 db.cashTransactions=db.cashTransactions.filter(x=>x&&typeof x==='object'&&x.id).map(x=>({...x,amount:Number(x.amount)||0,date:String(x.date||''),description:String(x.description||''),direction:x.direction==='out'?'out':'in'}));
 fillPeriods();refresh();updatePaymentMethodStyle();
 if(!storage.persistentAvailable){setTimeout(()=>showAppNotice('Penyimpanan perangkat belum terdeteksi','Jangan input atau mengubah data dulu. Browser tidak mengonfirmasi penyimpanan permanen. Buka situs melalui alamat GitHub Pages yang sama dan pastikan izin penyimpanan situs aktif.'),500);}
-startBackupScheduler();
+// Pengingat timer backup dinonaktifkan sesuai permintaan pengguna.
 
 function quickScrollTop(){
  window.scrollTo({top:0,behavior:'smooth'});
@@ -4597,16 +4590,7 @@ __rqPersistentInitPromise=__rqInitPersistentDatabase();
  </div>
 </div>
 
-<div id="backup-sticky-widget" class="backup-sticky-widget" role="group" aria-label="Pengingat jadwal backup. Klik dua kali untuk mengubah ukuran" title="Klik dua kali untuk mengecilkan atau membesarkan widget" ondblclick="toggleBackupStickySize(event)">
- <span class="sticky-clock-icon" aria-hidden="true">⏱</span>
- <span class="sticky-copy">
-  <span class="sticky-caption">BACKUP BERIKUTNYA DALAM</span>
-  <strong id="backup-sticky-countdown" class="sticky-time">--:--:--</strong>
-  <span id="backup-sticky-next" class="sticky-next">Jadwal berikutnya sedang disiapkan</span>
-  <span class="sticky-question">Sudahkah Anda membackup-nya?</span>
-  <button type="button" class="sticky-open-backup" onclick="showPage('backup')">Buka Backup</button>
- </span>
-</div>
+
 
 
 <style id="backup-sticky-resize-style">
