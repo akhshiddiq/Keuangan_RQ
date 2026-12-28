@@ -4814,6 +4814,33 @@ body.dark-mode .cash-expense-accordion summary:hover{background:#263b4c}
  .toolbar:has(#cash-opening)>.btn{grid-column:1!important;grid-row:3!important;width:100%!important}
 }
 </style>
+
+<style id="rq-spp-input-layout-cleanup-v1">
+/* Ringkas pilihan bulan pada form Input SPP */
+#payment-period-choices .payment-year-toggle{min-height:50px!important;padding:9px 12px!important;gap:8px!important}
+#payment-period-choices .payment-year-title{font-size:15px!important;line-height:1.25!important}
+#payment-period-choices .payment-year-count{font-size:11px!important}
+#payment-period-choices .payment-year-chevron{font-size:20px!important;width:22px!important;flex-basis:22px!important}
+#payment-period-choices .payment-year-months{padding:7px!important;gap:6px!important}
+#payment-period-choices .payment-period-option{min-height:43px!important;padding:8px 10px!important;gap:7px!important;font-size:13px!important;line-height:1.25!important}
+#payment-period-choices .payment-period-option input{width:17px!important;height:17px!important;margin-right:2px!important}
+#payment-period-choices .payment-period-summary{font-size:12px!important;line-height:1.4!important;padding:7px 2px!important}
+/* Kolom nominal dan keypad SPP tersusun vertikal, tidak menyempit/nyempil */
+#page-pembayaran .field:has(#p-amount){display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;width:100%!important;min-width:0!important;box-sizing:border-box!important}
+#page-pembayaran .field:has(#p-amount)>.rq-clear-wrap{display:block!important;position:relative!important;flex:0 0 auto!important;width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important;margin:0!important}
+#page-pembayaran #p-amount{display:block!important;width:100%!important;max-width:none!important;min-width:0!important;min-height:54px!important;box-sizing:border-box!important;padding:12px 46px 12px 14px!important;font-size:17px!important}
+#page-pembayaran .field:has(#p-amount)>.rq-vkb-number{display:block!important;position:relative!important;flex:0 0 auto!important;width:100%!important;max-width:none!important;min-width:0!important;margin:0!important;box-sizing:border-box!important}
+#page-pembayaran .field:has(#p-amount) .rq-vkb-wrap,#page-pembayaran .field:has(#p-amount) .rq-vkb-toggle,#page-pembayaran .field:has(#p-amount) .rq-vkb-panel{display:block!important;width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important}
+#page-pembayaran .field:has(#p-amount) .rq-vkb-toggle{min-height:44px!important}
+#page-pembayaran .field:has(#p-amount) .rq-vkb-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;width:100%!important}
+#page-pembayaran .field:has(#p-amount) .rq-vkb-key{min-width:0!important}
+@media(max-width:480px){
+ #payment-period-choices .payment-year-toggle{min-height:46px!important;padding:8px 10px!important}
+ #payment-period-choices .payment-year-title{font-size:14px!important}
+ #payment-period-choices .payment-period-option{min-height:40px!important;font-size:12px!important;padding:7px 9px!important}
+ #page-pembayaran #p-amount{min-height:52px!important;font-size:16px!important}
+}
+</style>
 </body></html>
 <style id="fix-dark-mode-santri-row-hover">
 /* Perbaikan hover tabel Daftar Santri pada mode gelap: teks tetap terbaca */
