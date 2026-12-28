@@ -1891,7 +1891,8 @@ let __rqLastSavePromise = Promise.resolve(true);
 const storage = {
  persistentAvailable:false,
  getItem(key){
-  if(key==='rqalkhansa_spp_v1' && Object.prototype.hasOwnProperty.call(__memoryStore,key)) return __memoryStore[key];
+  // Database utama tidak pernah dibaca dari Local Storage.
+  if(key==='rqalkhansa_spp_v1') return __memoryStore[key]??null;
   try { const v=window.localStorage.getItem(key); if(v!==null){this.persistentAvailable=true;return v;} } catch(e) {}
   return __memoryStore[key]??null;
  },
@@ -1975,14 +1976,6 @@ function __rqIdbDelete(key){
 }
 function __rqValidDatabase(x){return !!x&&typeof x==='object'&&!Array.isArray(x)&&Array.isArray(x.students)&&Array.isArray(x.transactions)&&Array.isArray(x.types);}
 function __rqParseDatabase(raw){try{const x=JSON.parse(raw);return __rqValidDatabase(x)?x:null;}catch(e){return null;}}
-function __rqChooseMigrationSource(localData,idbData,idbRecord,overlay){
- return new Promise(resolve=>{
-  const count=x=>`Santri: ${x.students.length} · SPP: ${x.transactions.length} · Kas: ${(x.cashTransactions||[]).length}`;
-  overlay.innerHTML=`<div style="max-width:520px;background:#fff;color:#243746;padding:22px;border-radius:16px;box-shadow:0 10px 35px #0005;text-align:left"><h3 style="margin:0 0 10px">Pemeriksaan migrasi data</h3><p style="line-height:1.5">Ditemukan dua salinan database yang isinya berbeda. Agar tidak salah memilih atau menghilangkan transaksi, tentukan salinan yang ingin dipertahankan.</p><div style="padding:12px;background:#eef5f8;border-radius:10px;margin:10px 0"><b>Local Storage (versi lama)</b><br>${count(localData)}</div><div style="padding:12px;background:#eef5f8;border-radius:10px;margin:10px 0"><b>IndexedDB</b><br>${count(idbData)}<br><small>Pembaruan terakhir: ${idbRecord?.updatedAt?new Date(idbRecord.updatedAt).toLocaleString('id-ID'):'tidak diketahui'}</small></div><p style="font-size:13px;color:#9b3b35">Jangan memilih berdasarkan jumlah saja. Pilih salinan yang Anda yakini berisi perubahan paling baru.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button id="rq-migrate-local" style="flex:1;padding:12px;border:0;border-radius:9px;background:#167f73;color:white;font-weight:700">Gunakan Local Storage</button><button id="rq-migrate-idb" style="flex:1;padding:12px;border:0;border-radius:9px;background:#243746;color:white;font-weight:700">Gunakan IndexedDB</button></div></div>`;
-  const a=overlay.querySelector('#rq-migrate-local'),b=overlay.querySelector('#rq-migrate-idb');
-  a.onclick=()=>resolve(localData);b.onclick=()=>resolve(idbData);
- });
-}
 async function __rqInitPersistentDatabase(){
  const overlay=document.createElement('div');overlay.id='rq-storage-startup';
  overlay.style.cssText='position:fixed;inset:0;z-index:999999;background:rgba(12,20,26,.94);color:#243746;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;font:600 15px system-ui';
@@ -1991,41 +1984,37 @@ async function __rqInitPersistentDatabase(){
   __rqIdb=await __rqOpenIdb();
   const idbRecord=await __rqIdbReadRecord('rqalkhansa_spp_v1');
   const idbData=idbRecord?__rqParseDatabase(idbRecord.value):null;
-  let localRaw=null,localData=null;
-  try{localRaw=window.localStorage.getItem('rqalkhansa_spp_v1');localData=localRaw?__rqParseDatabase(localRaw):null;}catch(e){console.warn('Local Storage lama tidak dapat dibaca:',e);}
-  let selected=null;
-  if(localData&&idbData){
-   if(localRaw===idbRecord.value)selected=idbData;
-   else selected=await __rqChooseMigrationSource(localData,idbData,idbRecord,overlay);
-  }else if(idbData)selected=idbData;
-  else if(localData)selected=localData;
-  else if(!DB_LOAD_FAILED&&__rqValidDatabase(db))selected=db;
-  else throw new Error('Tidak ditemukan database lokal yang valid. Data tidak dibuat ulang agar data lama tidak tertimpa. Pulihkan dari backup JSON yang benar.');
+
+  // IndexedDB adalah satu-satunya sumber database. Tidak membaca atau
+  // mengimpor salinan database lama dari Local Storage.
+  if(!idbData) throw new Error('Database IndexedDB belum ditemukan atau tidak valid. Pulihkan backup JSON terlebih dahulu. Data lama tidak dihapus.');
 
   const defaults={...db};
-  db={...defaults,...selected,students:selected.students,transactions:selected.transactions,types:selected.types,
-   cashTransactions:Array.isArray(selected.cashTransactions)?selected.cashTransactions:[],
-   settings:selected.settings&&typeof selected.settings==='object'?{...defaults.settings,...selected.settings}:defaults.settings,
-   cashOpening:Number.isFinite(Number(selected.cashOpening))?Number(selected.cashOpening):0,
-   cashDescriptions:Array.isArray(selected.cashDescriptions)?selected.cashDescriptions:(defaults.cashDescriptions||[]),
-   groceryItems:Array.isArray(selected.groceryItems)?selected.groceryItems:(defaults.groceryItems||[])};
+  db={...defaults,...idbData,students:idbData.students,transactions:idbData.transactions,types:idbData.types,
+   cashTransactions:Array.isArray(idbData.cashTransactions)?idbData.cashTransactions:[],
+   settings:idbData.settings&&typeof idbData.settings==='object'?{...defaults.settings,...idbData.settings}:defaults.settings,
+   cashOpening:Number.isFinite(Number(idbData.cashOpening))?Number(idbData.cashOpening):0,
+   cashDescriptions:Array.isArray(idbData.cashDescriptions)?idbData.cashDescriptions:(defaults.cashDescriptions||[]),
+   groceryItems:Array.isArray(idbData.groceryItems)?idbData.groceryItems:(defaults.groceryItems||[])};
+
   const serialized=JSON.stringify(db);
   __rqIdbReady=true;__memoryStore['rqalkhansa_spp_v1']=serialized;
   await __rqIdbWrite('rqalkhansa_spp_v1',serialized);
   const verified=await __rqIdbRead('rqalkhansa_spp_v1');
-  if(verified!==serialized)throw new Error('Verifikasi setelah migrasi gagal. Data lama tetap dipertahankan; aplikasi tidak mengaktifkan penyimpanan.');
+  if(verified!==serialized)throw new Error('Verifikasi IndexedDB gagal. Data tidak dihapus dan aplikasi tidak mengaktifkan penyimpanan.');
+
   DB_LOAD_FAILED=false;
-  // Setelah salinan utama di IndexedDB terverifikasi, hapus hanya salinan database
-  // lama di Local Storage agar tidak muncul konflik migrasi pada pembukaan berikutnya.
-  try{window.localStorage.removeItem('rqalkhansa_spp_v1');}catch(cleanupError){console.warn('Salinan database lama di Local Storage belum dapat dibersihkan:',cleanupError);}
+  // Hapus hanya key database lama; preferensi Local Storage lainnya tetap ada.
+  try{window.localStorage.removeItem('rqalkhansa_spp_v1');}
+  catch(cleanupError){console.warn('Key database lama di Local Storage belum dapat dibersihkan:',cleanupError);}
   storage.persistentAvailable=true;
   fillPeriods();refresh();updatePaymentMethodStyle();
   overlay.remove();
-  console.info('IndexedDB aktif sebagai penyimpanan utama. Santri:',db.students.length,'Transaksi SPP:',db.transactions.length,'Transaksi kas:',db.cashTransactions.length);
+  console.info('IndexedDB aktif sebagai satu-satunya penyimpanan database. Santri:',db.students.length,'Transaksi SPP:',db.transactions.length,'Transaksi kas:',db.cashTransactions.length);
  }catch(err){
   __rqIdbReady=false;
   console.error('Inisialisasi penyimpanan permanen gagal:',err);overlay.remove();
-  showAppNotice('Penyimpanan permanen belum aktif','Aplikasi tidak akan menganggap perubahan tersimpan. Jangan input data dulu. Periksa izin penyimpanan browser atau pulihkan backup JSON yang valid. Data lama tidak dihapus.');
+  showAppNotice('Penyimpanan permanen belum aktif','Database IndexedDB tidak berhasil diverifikasi. Jangan input data dulu. Pulihkan backup JSON yang valid. Data lama tidak dihapus.');
  }
 }
 const KEY='rqalkhansa_spp_v1';
