@@ -1489,6 +1489,18 @@ body.dark-mode #page-laporan-wa-keuangan .wa-financial-chart-preview{background:
 body.dark-mode #page-laporan-wa-keuangan .wa-financial-donut:before{background:#1b2b38}
 @media(max-width:650px){#page-laporan-wa-keuangan .wa-financial-chart-preview{grid-template-columns:1fr;gap:15px}#page-laporan-wa-keuangan .wa-financial-copy-actions .btn{width:100%;white-space:normal}}
 </style>
+<style id="cash-summary-whatsapp-styles">
+#page-laporan-ringkasan-kas-wa .cash-summary-wa-card{margin-top:16px;padding:20px;border:1px solid var(--border,#d4dfe7);border-radius:13px;background:var(--surface-soft,#f7fafc)}
+#page-laporan-ringkasan-kas-wa .cash-summary-wa-card h3{margin:0 0 5px;color:var(--text);font-size:18px}
+#page-laporan-ringkasan-kas-wa .cash-summary-wa-card .cash-summary-period{margin:0 0 16px;color:var(--muted);font-size:13px}
+#page-laporan-ringkasan-kas-wa .cash-summary-wa-row{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--border,#d5e0e8);font-size:14px}
+#page-laporan-ringkasan-kas-wa .cash-summary-wa-row strong{white-space:nowrap;text-align:right}
+#page-laporan-ringkasan-kas-wa .cash-summary-wa-row.final{margin-top:8px;padding:15px 12px;border:2px solid #16834f;border-radius:10px;background:rgba(22,131,79,.08);font-size:16px;font-weight:800}
+#page-laporan-ringkasan-kas-wa .cash-summary-wa-row.final strong{color:#16834f}
+body.dark-mode #page-laporan-ringkasan-kas-wa .cash-summary-wa-card{background:#1b2b38;border-color:#43596b}
+body.dark-mode #page-laporan-ringkasan-kas-wa .cash-summary-wa-row.final{background:rgba(22,131,79,.15)}
+@media(max-width:520px){#page-laporan-ringkasan-kas-wa .cash-summary-wa-card{padding:14px}#page-laporan-ringkasan-kas-wa .cash-summary-wa-row{font-size:13px;align-items:flex-start}#page-laporan-ringkasan-kas-wa .cash-summary-wa-row strong{white-space:normal}}
+</style>
 </head>
 <body>
 <div class="app">
@@ -1512,7 +1524,7 @@ body.dark-mode #page-laporan-wa-keuangan .wa-financial-donut:before{background:#
      <button data-page="santri">Daftar Santri</button><button data-page="kartu">Cetak Kartu SPP</button><button data-page="kartu-tahunan">Kartu Santri Pertahun</button>
     </div></div>
     <div class="nav-group"><button type="button" class="nav-group-toggle" aria-expanded="false"><span class="ico">▤</span>Kas Lembaga <span class="nav-chevron">▾</span></button><div class="nav-submenu collapsed">
-     <button data-page="kas">Input Kas</button><button data-page="arsip-bukti-kas">Arsip Bukti Pembelian</button><button data-page="laporan-kas">Riwayat & Laporan Kas</button><button data-page="laporan-kas-wa">Laporan Kas WhatsApp</button>
+     <button data-page="kas">Input Kas</button><button data-page="arsip-bukti-kas">Arsip Bukti Pembelian</button><button data-page="laporan-kas">Riwayat & Laporan Kas</button><button data-page="laporan-kas-wa">Laporan Kas WhatsApp</button><button data-page="laporan-ringkasan-kas-wa">Laporan Ringkasan Uang Kas Format WhatsApp</button>
     </div></div>
     <div class="nav-group"><button type="button" class="nav-group-toggle" aria-expanded="false"><span class="ico">▧</span>Evaluasi Keuangan <span class="nav-chevron">▾</span></button><div class="nav-submenu collapsed">
      <button data-page="evaluasi-kas">Evaluasi Surplus dan Defisit</button><button data-page="rekap-keuangan">Rekapitulasi Pembayaran & Pengeluaran</button><button data-page="laporan-wa-keuangan">Laporan Format WhatsApp</button>
@@ -1855,6 +1867,17 @@ body.dark-mode #page-laporan-wa-keuangan .wa-financial-donut:before{background:#
     <p class="muted" style="font-size:12px;margin:0 0 10px">Tekan <b>Salin Laporan</b> untuk menyalin seluruh isi, lalu tempel ke grup WhatsApp. Tombol Bagikan ke WhatsApp akan membuka WhatsApp dengan teks laporan terisi.</p>
     <textarea id="cash-wa-report-text" readonly spellcheck="false" aria-label="Pratinjau laporan kas WhatsApp" style="width:100%;min-height:520px;resize:vertical;white-space:pre-wrap;line-height:1.55;font:14px/1.55 inherit;padding:15px;border:1px solid var(--line);border-radius:12px;background:var(--surface,#fff);color:var(--ink);box-sizing:border-box"></textarea>
     <div id="cash-wa-copy-status" class="notice" role="status" aria-live="polite" hidden style="margin-top:10px"></div>
+   </div>
+  </section>
+
+  <section class="page" id="page-laporan-ringkasan-kas-wa">
+   <div class="heading"><div><h1>Laporan Ringkasan Uang Kas Format WhatsApp</h1><p>Ringkasan saldo awal, pengeluaran tetap, pengeluaran tidak tetap, dan sisa kas per bulan.</p></div></div>
+   <div class="panel">
+    <div class="toolbar"><label for="cash-summary-wa-month"><b>Periode laporan:</b></label><select id="cash-summary-wa-month" onchange="renderCashSummaryWhatsAppReport()"></select></div>
+    <div class="cash-summary-wa-card" id="cash-summary-wa-preview"></div>
+    <div class="toolbar" style="justify-content:flex-end;margin-top:14px"><button class="btn" type="button" onclick="copyCashSummaryWhatsAppReport()">📋 Salin Teks WhatsApp</button></div>
+    <div id="cash-summary-wa-copy-status" class="notice" role="status" aria-live="polite" hidden style="margin-top:10px"></div>
+    <textarea id="cash-summary-wa-text" readonly spellcheck="false" aria-label="Pratinjau ringkasan uang kas WhatsApp" style="width:100%;min-height:250px;resize:vertical;white-space:pre-wrap;line-height:1.65;font:14px/1.65 inherit;padding:15px;border:1px solid var(--line);border-radius:12px;background:var(--surface,#fff);color:var(--ink);box-sizing:border-box;margin-top:12px"></textarea>
    </div>
   </section>
 
@@ -2478,7 +2501,7 @@ body.dark-mode .financial-cash-recap-panel{border-color:#567286!important}
 
 </body></html>`);w.document.close();}
 
-function showPage(p,focusPaymentName=false){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));const target=document.getElementById('page-'+p);if(!target)return;target.classList.add('active');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));document.getElementById('page-title').textContent=(document.querySelector(`[data-page="${p}"]`)?.textContent||p).trim();if(p==='kartu')renderCard();if(p==='kartu-tahunan'){setupAnnualYears();renderAnnualCard()}if(p==='spp-perkelas')renderClassSPP();if(p==='pengaturan'){renderCashFixedCategorySettings();renderCashFixedCategoryOptions(document.getElementById('cash-fixed-category')?.value||'');}if(p==='kas')renderCashFixedCategoryOptions(document.getElementById('cash-fixed-category')?.value||'');if(p==='laporan-wa'){setupWAReportMonths();renderWAReport()}if(p==='evaluasi-kas'){renderCashEvaluation()}if(p==='rekap-keuangan'){renderFinancialRecap()}if(p==='laporan-wa-keuangan'){renderFinancialWhatsAppReport()}if(p==='gdrive-restore'){updateGoogleDriveRestoreUI();if(googleDriveAccessToken)fetchLatestGoogleDriveData()}if(p==='arsip-bukti'){setupProofArchiveMonths();renderProofArchive()}if(p==='arsip-bukti-kas'){setupCashProofArchiveMonths();renderCashProofArchive()}if(p==='laporan-kas-wa')renderCashWhatsAppReport();setTimeout(()=>{const anchor=target.querySelector('.heading')||target;anchor.scrollIntoView({behavior:'smooth',block:'center',inline:'nearest'});},window.matchMedia('(max-width: 900px)').matches?120:0);if(p==='pembayaran'&&focusPaymentName){const field=document.querySelector('#payment-student-list .payment-student-select');if(field){field.scrollIntoView({behavior:'smooth',block:'center'});field.focus({preventScroll:true});if(typeof field.select==='function')field.select();}else{setTimeout(()=>{const f=document.querySelector('#payment-student-list .payment-student-select');if(f){f.scrollIntoView({behavior:'smooth',block:'center'});f.focus({preventScroll:true});}},80);}}}
+function showPage(p,focusPaymentName=false){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));const target=document.getElementById('page-'+p);if(!target)return;target.classList.add('active');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));document.getElementById('page-title').textContent=(document.querySelector(`[data-page="${p}"]`)?.textContent||p).trim();if(p==='kartu')renderCard();if(p==='kartu-tahunan'){setupAnnualYears();renderAnnualCard()}if(p==='spp-perkelas')renderClassSPP();if(p==='pengaturan'){renderCashFixedCategorySettings();renderCashFixedCategoryOptions(document.getElementById('cash-fixed-category')?.value||'');}if(p==='kas')renderCashFixedCategoryOptions(document.getElementById('cash-fixed-category')?.value||'');if(p==='laporan-wa'){setupWAReportMonths();renderWAReport()}if(p==='evaluasi-kas'){renderCashEvaluation()}if(p==='rekap-keuangan'){renderFinancialRecap()}if(p==='laporan-wa-keuangan'){renderFinancialWhatsAppReport()}if(p==='gdrive-restore'){updateGoogleDriveRestoreUI();if(googleDriveAccessToken)fetchLatestGoogleDriveData()}if(p==='arsip-bukti'){setupProofArchiveMonths();renderProofArchive()}if(p==='arsip-bukti-kas'){setupCashProofArchiveMonths();renderCashProofArchive()}if(p==='laporan-kas-wa')renderCashWhatsAppReport();if(p==='laporan-ringkasan-kas-wa')renderCashSummaryWhatsAppReport();setTimeout(()=>{const anchor=target.querySelector('.heading')||target;anchor.scrollIntoView({behavior:'smooth',block:'center',inline:'nearest'});},window.matchMedia('(max-width: 900px)').matches?120:0);if(p==='pembayaran'&&focusPaymentName){const field=document.querySelector('#payment-student-list .payment-student-select');if(field){field.scrollIntoView({behavior:'smooth',block:'center'});field.focus({preventScroll:true});if(typeof field.select==='function')field.select();}else{setTimeout(()=>{const f=document.querySelector('#payment-student-list .payment-student-select');if(f){f.scrollIntoView({behavior:'smooth',block:'center'});f.focus({preventScroll:true});}},80);}}}
 document.querySelectorAll('.nav button[data-page]').forEach(b=>b.addEventListener('click',()=>{
   showPage(b.dataset.page);
   // Setelah halaman dipilih, seluruh bagian menu ditutup kembali.
@@ -2578,7 +2601,7 @@ function setPaymentPeriods(periods){
  renderPaymentPeriodChoices(periods?.length?periods:[currentPeriod]);
 }
 
-function fillPeriods(){let opts='';for(let y=now.getFullYear();y<=now.getFullYear()+1;y++)for(let m=0;m<12;m++)opts+=`<option value="${monthKey(y,m)}">${months[m]} ${y}</option>`;['p-month','filter-month','due-month','report-month','cash-report-month','cash-wa-month','cash-evaluation-month','rekap-keuangan-period','laporan-wa-keuangan-period','class-spp-period','dash-period'].forEach(id=>{let el=document.getElementById(id);if(el)el.innerHTML=(id==='filter-month'?'<option value="">Semua periode</option>':'')+opts});['p-month','due-month','report-month','cash-report-month','cash-wa-month','cash-evaluation-month','rekap-keuangan-period','laporan-wa-keuangan-period','class-spp-period','dash-period'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=currentPeriod});renderPaymentPeriodChoices([currentPeriod]);document.getElementById('p-date').value=iso(now);syncPaymentDateDisplay()}
+function fillPeriods(){let opts='';for(let y=now.getFullYear();y<=now.getFullYear()+1;y++)for(let m=0;m<12;m++)opts+=`<option value="${monthKey(y,m)}">${months[m]} ${y}</option>`;['p-month','filter-month','due-month','report-month','cash-report-month','cash-wa-month','cash-summary-wa-month','cash-evaluation-month','rekap-keuangan-period','laporan-wa-keuangan-period','class-spp-period','dash-period'].forEach(id=>{let el=document.getElementById(id);if(el)el.innerHTML=(id==='filter-month'?'<option value="">Semua periode</option>':'')+opts});['p-month','due-month','report-month','cash-report-month','cash-wa-month','cash-summary-wa-month','cash-evaluation-month','rekap-keuangan-period','laporan-wa-keuangan-period','class-spp-period','dash-period'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=currentPeriod});renderPaymentPeriodChoices([currentPeriod]);document.getElementById('p-date').value=iso(now);syncPaymentDateDisplay()}
 function refresh(){
  const tasks=[['Data santri',renderStudents],['Riwayat pembayaran',renderTransactions],['Tagihan SPP',renderDues],['Laporan pembayaran',renderReport],['Dashboard',renderDashboard],['Uang kas',renderCash],['Arsip bukti pembelian',()=>{setupCashProofArchiveMonths();renderCashProofArchive()}],['Laporan kas',renderCashReport],['Evaluasi keuangan kas',renderCashEvaluation],['Rekapitulasi pembayaran dan pengeluaran',renderFinancialRecap],['Pilihan nama santri',fillStudentSelects],['Kartu tahunan',setupAnnualYears],['SPP per kelas',renderClassSPP],['Jenis pemasukan',renderTypes],['Saran keterangan kas',renderCashDescriptions],['Master nama sembako',renderGroceryItemSettings]];
  tasks.forEach(([label,fn])=>{try{fn()}catch(err){console.error('Gagal memuat '+label,err);}});
@@ -3744,6 +3767,36 @@ function renderCashReport(){
  if(note){note.hidden=!uncategorized.length;note.textContent=uncategorized.length+' transaksi pengeluaran tetap belum dapat dikenali sebagai listrik atau sembako. Transaksi tetap masuk total pengeluaran tetap, tetapi tidak dimasukkan ke subtotal listrik/sembako.';}
 }
 
+
+function renderCashSummaryWhatsAppReport(){
+ const sel=document.getElementById('cash-summary-wa-month');if(!sel)return;
+ const p=sel.value||currentPeriod;
+ const ledger=cashLedger().slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||(a.createdAt||'').localeCompare(b.createdAt||''));
+ const before=ledger.filter(t=>String(t.date||'').slice(0,7)<p);
+ const opening=before.length?Number(before[before.length-1].balance||0):Number(db.cashOpening||0);
+ const rows=ledger.filter(t=>String(t.date||'').slice(0,7)===p);
+ const sum=list=>list.reduce((n,t)=>n+Number(t.amount||0),0);
+ const incoming=sum(rows.filter(t=>t.direction==='in'));
+ const outgoing=rows.filter(t=>t.direction==='out');
+ const fixed=sum(outgoing.filter(t=>t.expenseType==='Tetap'));
+ const variable=sum(outgoing.filter(t=>t.expenseType!=='Tetap'));
+ const remaining=opening+incoming-fixed-variable;
+ const money=n=>'Rp. '+Math.round(Number(n)||0).toLocaleString('id-ID');
+ const label=periodName(p);
+ const text=`*LAPORAN RINGKASAN UANG KAS*\n*RUMAH QURAN AL-KHANSA*\nPeriode: *${label}*\n\nSaldo Awal: *${money(opening)}*\nUang Masuk: *${money(incoming)}*\n\n- Pengeluaran Tetap: *${money(fixed)}*\n- Pengeluaran Tidak Tetap: *${money(variable)}*\n\n*Sisa Kas: ${money(remaining)}*`;
+ const area=document.getElementById('cash-summary-wa-text');if(area)area.value=text;
+ const preview=document.getElementById('cash-summary-wa-preview');
+ if(preview)preview.innerHTML=`<h3>Ringkasan Uang Kas</h3><p class="cash-summary-period">Periode ${esc(label)}</p><div class="cash-summary-wa-row"><span>Saldo Awal</span><strong>${money(opening)}</strong></div><div class="cash-summary-wa-row"><span>Uang Masuk</span><strong>${money(incoming)}</strong></div><div class="cash-summary-wa-row"><span>Pengeluaran Tetap</span><strong>${money(fixed)}</strong></div><div class="cash-summary-wa-row"><span>Pengeluaran Tidak Tetap</span><strong>${money(variable)}</strong></div><div class="cash-summary-wa-row final"><span>Sisa Kas</span><strong>${money(remaining)}</strong></div>`;
+}
+async function copyCashSummaryWhatsAppReport(){
+ const area=document.getElementById('cash-summary-wa-text'),status=document.getElementById('cash-summary-wa-copy-status');if(!area)return;
+ const value=area.value||'';if(!value)return;
+ try{
+  if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(value);
+  else{area.focus();area.select();area.setSelectionRange(0,value.length);if(!document.execCommand('copy'))throw new Error('copy failed');}
+  if(status){status.hidden=false;status.textContent='Ringkasan uang kas berhasil disalin. Silakan tempelkan ke WhatsApp.';}
+ }catch(e){area.focus();area.select();if(status){status.hidden=false;status.textContent='Teks sudah dipilih. Tekan lama lalu pilih Salin.';}}
+}
 
 function cashWaMoney(n){return 'Rp '+Number(n||0).toLocaleString('id-ID');}
 function renderCashWhatsAppReport(){
