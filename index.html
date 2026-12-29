@@ -1714,7 +1714,7 @@ body.dark-mode .paid-students-section h5{color:#86efac}
      <div class="field"><label>Jenis Transaksi</label><select id="cash-direction" class="cash-direction-out"><option value="out" selected>Uang Keluar</option><option value="in">Uang Masuk</option></select></div>
      <div class="field full"><label>Keterangan</label><div class="cash-description-wrap"><input id="cash-description" type="text" required autocomplete="off" placeholder="Pilih saran atau ketik keterangan sendiri" aria-controls="cash-description-suggestions" aria-expanded="false"><button class="cash-input-clear" id="cash-description-clear" type="button" aria-label="Hapus keterangan" onclick="clearCashInput('cash-description')">×</button><div id="cash-description-suggestions" role="listbox"></div></div><small style="display:block;color:var(--muted);font-size:12px;margin-top:6px">Ketik untuk mencari saran, atau sentuh kolom untuk melihat daftar. Saran dapat di-scroll dan dikelola melalui menu Pengaturan. Keterangan juga bisa diketik manual.</small></div>
      <div class="field" id="cash-expense-type-wrap" hidden><label>Jenis Pengeluaran</label><select id="cash-expense-type"><option value="Tetap" selected>Pengeluaran Tetap</option><option value="Tidak Tetap">Pengeluaran Tidak Tetap</option></select></div>
-     <div class="field full" id="cash-fixed-category-wrap" hidden><label>Kategori Pengeluaran Tetap</label><select id="cash-fixed-category"><option value="">Pilih kategori</option><option value="Listrik">Pembayaran Listrik</option><option value="Sembako">Sembako</option><option value="Lainnya">Pengeluaran Tetap Lainnya</option></select><small style="color:var(--muted)">Pilih kategori agar transaksi masuk ke rekap yang sesuai.</small></div>
+     <div class="field full" id="cash-fixed-category-wrap" hidden><label>Kategori Pengeluaran Tetap</label><select id="cash-fixed-category" onchange="updateCashFixedCategoryFields()"><option value="">Pilih kategori</option></select><div id="cash-fixed-category-description" class="notice" style="margin-top:8px">Pilih kategori untuk melihat penjelasannya.</div><button class="btn small secondary" type="button" style="margin-top:8px" onclick="openCashCategorySettings()">＋ Tambah Kategori</button><small style="display:block;color:var(--muted);margin-top:8px">Untuk menambah atau mengubah kategori, tekan <b>Tambah Kategori</b> lalu kelola tabel Kategori Pengeluaran Tetap di menu Pengaturan Lembaga. Setelah disimpan, kembali ke Input Kas dan pilih kategori yang baru.</small></div>
      <details class="cash-expense-accordion" id="cash-electricity-accordion" hidden><summary><span class="cash-accordion-icon">＋</span><span><strong>Buka kolom listrik</strong><small>Isi nama lokasi dan nomor token listrik</small></span></summary><div class="cash-accordion-body"><div class="field" id="cash-electricity-wrap"><label>Nama listrik</label><select id="cash-electricity"><option value="">Pilih nama listrik</option><option value="Token Madrasah" data-token="45139361807">Token Madrasah</option><option value="Token Rumah Putih" data-token="45043354997">Token Rumah Putih</option><option value="Token Indomaret Dalam" data-token="56212762076">Token Indomaret Dalam</option><option value="Token Indomaret Luar" data-token="56708850369">Token Indomaret Luar</option></select><label for="cash-electricity-token" style="margin-top:6px">Nomor token</label><input id="cash-electricity-token" type="text" readonly placeholder="Nomor token otomatis tampil"></div></div></details>
      <details class="cash-expense-accordion" id="cash-grocery-accordion" hidden><summary><span class="cash-accordion-icon">＋</span><span><strong>Buka kolom sembako</strong><small>Pilih barang dan isi jumlah pembelian</small></span></summary><div class="cash-accordion-body"><div class="form-grid"><div class="field" id="cash-grocery-item-wrap"><label>Nama barang sembako</label><select id="cash-grocery-item"><option value="">Pilih barang</option></select><button class="btn small secondary" type="button" style="margin-top:8px" onclick="addGroceryItemFromCash()">＋ Tambah nama sembako</button></div>
      <div class="field" id="cash-grocery-other-wrap" hidden><label>Nama barang lainnya</label><input id="cash-grocery-other" type="text" placeholder="Masukkan nama barang"></div>
@@ -1860,7 +1860,8 @@ body.dark-mode .paid-students-section h5{color:#86efac}
    <div class="heading"><div><h1>Pengaturan</h1><p>Atur nama lembaga dan pilihan jenis pemasukan.</p></div></div>
    <div class="panel"><h3>Identitas Lembaga</h3><div class="form-grid"><div class="field"><label>Nama Lembaga</label><input id="setting-name" value="Rumah Quran Al-Khansa"></div><div class="field"><label>Keterangan Kartu</label><input id="setting-sub" value="Kartu Pembayaran SPP Santri"></div></div><button class="btn" style="margin-top:14px" onclick="saveSettings()">Simpan Pengaturan</button></div>
    <div class="panel"><h3>Jenis Pemasukan</h3><p style="color:var(--muted);font-size:12px">Pilihan ini akan tampil pada form input pembayaran dan dapat diedit.</p><div class="toolbar"><input id="new-type" placeholder="Nama jenis pemasukan"><button class="btn" onclick="addType()">Tambah Jenis</button></div><div id="type-list"></div></div>
-   <div class="panel"><h3>Master Nama Sembako</h3><p style="color:var(--muted);font-size:12px">Kelola nama barang yang tersedia saat input pengeluaran tetap kategori sembako. Barang yang dinonaktifkan tidak muncul pada input baru, tetapi riwayat transaksi lama tetap tersimpan dan tetap dihitung.</p><div class="toolbar"><input id="new-grocery-item" placeholder="Contoh: Tepung terigu, gas LPG, kecap"><button class="btn" type="button" onclick="addGroceryItem()">Tambah Nama Sembako</button></div><div id="grocery-item-settings-list"></div></div>
+   <div class="panel"><h3>Kategori Pengeluaran Tetap</h3><p style="color:var(--muted);font-size:12px">Kelola kategori yang tersedia pada Input Kas. Anda dapat menambah, mengubah nama dan penjelasan, atau menonaktifkan kategori. Riwayat transaksi lama tetap tersimpan.</p><div class="form-grid"><div class="field"><label>Nama Kategori</label><input id="new-cash-fixed-category" placeholder="Contoh: BPJS, Internet, Kebersihan"></div><div class="field"><label>Penjelasan Kategori</label><input id="new-cash-fixed-category-description" placeholder="Jelaskan biaya yang masuk kategori ini"></div></div><button class="btn" type="button" style="margin-top:10px" onclick="addCashFixedCategory()">＋ Tambah Kategori</button><div id="cash-fixed-category-settings-list" style="margin-top:12px"></div></div>
+    <div class="panel"><h3>Master Nama Sembako</h3><p style="color:var(--muted);font-size:12px">Kelola nama barang yang tersedia saat input pengeluaran tetap kategori sembako. Barang yang dinonaktifkan tidak muncul pada input baru, tetapi riwayat transaksi lama tetap tersimpan dan tetap dihitung.</p><div class="toolbar"><input id="new-grocery-item" placeholder="Contoh: Tepung terigu, gas LPG, kecap"><button class="btn" type="button" onclick="addGroceryItem()">Tambah Nama Sembako</button></div><div id="grocery-item-settings-list"></div></div>
    <div class="panel"><h3>Saran Keterangan Input Uang Kas</h3><p style="color:var(--muted);font-size:12px">Daftar ini akan menjadi pilihan pada kolom Keterangan saat input uang kas. Anda bisa menambah, mengubah, atau menghapus saran. Kolom keterangan tetap bisa diisi manual.</p><div class="toolbar"><input id="new-cash-description" placeholder="Tambah saran keterangan kas"><button class="btn" type="button" onclick="addCashDescription()">Tambah Saran</button></div><div id="cash-description-list"></div></div>
   </section>
 
@@ -2154,7 +2155,7 @@ function defaultCashDescriptions(){return [
 'Kamper Kamar Mandi','Cling Pembersih Kaca','Pelet Ikan Nila 7 Kg','Karbol','Pupuk Kotoran Kambing'
 ]}
 function load(){
- const empty={students:[],transactions:[],types:['SPP Bulanan','Uang Pendaftaran','Infaq','Buku','Donasi'],settings:{name:'Rumah Quran Al-Khansa',sub:'Kartu Pembayaran SPP Santri'},cashTransactions:[],cashOpening:0,cashDescriptions:defaultCashDescriptions(),groceryItems:['Beras','Minyak goreng','Telur','Gula','Sarden'].map(name=>({name,active:true}))};
+ const empty={students:[],transactions:[],types:['SPP Bulanan','Uang Pendaftaran','Infaq','Buku','Donasi'],settings:{name:'Rumah Quran Al-Khansa',sub:'Kartu Pembayaran SPP Santri'},cashTransactions:[],cashOpening:0,cashDescriptions:defaultCashDescriptions(),groceryItems:['Beras','Minyak goreng','Telur','Gula','Sarden'].map(name=>({name,active:true})),cashFixedCategories:defaultCashFixedCategories()};
  try {
   const raw=storage.getItem(KEY); if(!raw)return empty;
   const value=JSON.parse(raw);
@@ -2179,7 +2180,8 @@ if(!Array.isArray(db.types))db.types=['SPP Bulanan','Uang Pendaftaran','Infaq','
 db.types=db.types.filter(t=>String(t).trim().toLowerCase()!=='lain-lain');
 ['Buku','Donasi'].forEach(t=>{if(!db.types.includes(t))db.types.push(t)});
 if(!Array.isArray(db.cashTransactions))db.cashTransactions=[];if(typeof db.cashOpening!=='number')db.cashOpening=0;if(!Array.isArray(db.cashDescriptions))db.cashDescriptions=defaultCashDescriptions();db.cashDescriptions=[...new Set(db.cashDescriptions.map(x=>String(x).trim()).filter(Boolean))];
-if(!Array.isArray(db.groceryItems))db.groceryItems=['Beras','Minyak goreng','Telur','Gula','Sarden'].map(name=>({name,active:true}));db.groceryItems=db.groceryItems.map(x=>typeof x==='string'?({name:x.trim(),active:true}):({name:String(x?.name||'').trim(),active:x?.active!==false})).filter(x=>x.name).filter((x,i,a)=>a.findIndex(y=>y.name.toLocaleLowerCase('id')===x.name.toLocaleLowerCase('id'))===i);
+if(!Array.isArray(db.cashFixedCategories))db.cashFixedCategories=defaultCashFixedCategories();db.cashFixedCategories=db.cashFixedCategories.map(x=>typeof x==='string'?({name:x,description:cashFixedCategoryDefaultDescription(x),active:true}):({name:String(x?.name||'').trim(),description:String(x?.description||cashFixedCategoryDefaultDescription(x?.name)),active:x?.active!==false})).filter(x=>x.name).filter((x,i,a)=>a.findIndex(y=>y.name.toLocaleLowerCase('id')===x.name.toLocaleLowerCase('id'))===i);['Listrik','Sembako','BPJS','Lainnya'].forEach(name=>{if(!db.cashFixedCategories.some(x=>x.name.toLocaleLowerCase('id')===name.toLocaleLowerCase('id')))db.cashFixedCategories.push({name,description:cashFixedCategoryDefaultDescription(name),active:true});});
+ if(!Array.isArray(db.groceryItems))db.groceryItems=['Beras','Minyak goreng','Telur','Gula','Sarden'].map(name=>({name,active:true}));db.groceryItems=db.groceryItems.map(x=>typeof x==='string'?({name:x.trim(),active:true}):({name:String(x?.name||'').trim(),active:x?.active!==false})).filter(x=>x.name).filter((x,i,a)=>a.findIndex(y=>y.name.toLocaleLowerCase('id')===x.name.toLocaleLowerCase('id'))===i);
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function proofArchiveTransactions(){return (db.transactions||[]).filter(t=>t.method==='Transfer'&&t.proof&&String(t.proof).startsWith('data:')).sort((a,b)=>(b.period||'').localeCompare(a.period||'')||(b.date||'').localeCompare(a.date||''));}
 function setupProofArchiveMonths(){const sel=document.getElementById('proof-archive-month');if(!sel)return;const old=sel.value;const months=[...new Set(proofArchiveTransactions().map(t=>t.period).filter(Boolean))].sort((a,b)=>b.localeCompare(a));sel.innerHTML='<option value="">Pilih bulan</option>'+months.map(m=>`<option value="${esc(m)}">${esc(periodName(m))}</option>`).join('');if(months.includes(old))sel.value=old;else if(months.length)sel.value=months[0];const cls=document.getElementById('proof-archive-class');if(cls){const previous=cls.value;const classes=[...new Set((db.students||[]).map(st=>String(st.clas||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));cls.innerHTML='<option value="">Semua kelas</option>'+classes.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');if(classes.includes(previous))cls.value=previous;}}
@@ -2347,7 +2349,7 @@ body.dark-mode #page-evaluasi table.financial-table tbody tr:nth-child(odd) > td
 </style>
 </body></html>`);w.document.close();}
 
-function showPage(p,focusPaymentName=false){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));const target=document.getElementById('page-'+p);if(!target)return;target.classList.add('active');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));document.getElementById('page-title').textContent=(document.querySelector(`[data-page="${p}"]`)?.textContent||p).trim();if(p==='kartu')renderCard();if(p==='kartu-tahunan'){setupAnnualYears();renderAnnualCard()}if(p==='spp-perkelas')renderClassSPP();if(p==='laporan-wa'){setupWAReportMonths();renderWAReport()}if(p==='evaluasi-kas'){renderCashEvaluation()}if(p==='rekap-keuangan'){renderFinancialRecap()}if(p==='gdrive-restore'){updateGoogleDriveRestoreUI();if(googleDriveAccessToken)fetchLatestGoogleDriveData()}if(p==='arsip-bukti'){setupProofArchiveMonths();renderProofArchive()}if(p==='arsip-bukti-kas'){setupCashProofArchiveMonths();renderCashProofArchive()}if(p==='laporan-kas-wa')renderCashWhatsAppReport();setTimeout(()=>{const anchor=target.querySelector('.heading')||target;anchor.scrollIntoView({behavior:'smooth',block:'center',inline:'nearest'});},window.matchMedia('(max-width: 900px)').matches?120:0);if(p==='pembayaran'&&focusPaymentName){const field=document.querySelector('#payment-student-list .payment-student-select');if(field){field.scrollIntoView({behavior:'smooth',block:'center'});field.focus({preventScroll:true});if(typeof field.select==='function')field.select();}else{setTimeout(()=>{const f=document.querySelector('#payment-student-list .payment-student-select');if(f){f.scrollIntoView({behavior:'smooth',block:'center'});f.focus({preventScroll:true});}},80);}}}
+function showPage(p,focusPaymentName=false){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));const target=document.getElementById('page-'+p);if(!target)return;target.classList.add('active');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));document.getElementById('page-title').textContent=(document.querySelector(`[data-page="${p}"]`)?.textContent||p).trim();if(p==='kartu')renderCard();if(p==='kartu-tahunan'){setupAnnualYears();renderAnnualCard()}if(p==='spp-perkelas')renderClassSPP();if(p==='pengaturan'){renderCashFixedCategorySettings();renderCashFixedCategoryOptions(document.getElementById('cash-fixed-category')?.value||'');}if(p==='kas')renderCashFixedCategoryOptions(document.getElementById('cash-fixed-category')?.value||'');if(p==='laporan-wa'){setupWAReportMonths();renderWAReport()}if(p==='evaluasi-kas'){renderCashEvaluation()}if(p==='rekap-keuangan'){renderFinancialRecap()}if(p==='gdrive-restore'){updateGoogleDriveRestoreUI();if(googleDriveAccessToken)fetchLatestGoogleDriveData()}if(p==='arsip-bukti'){setupProofArchiveMonths();renderProofArchive()}if(p==='arsip-bukti-kas'){setupCashProofArchiveMonths();renderCashProofArchive()}if(p==='laporan-kas-wa')renderCashWhatsAppReport();setTimeout(()=>{const anchor=target.querySelector('.heading')||target;anchor.scrollIntoView({behavior:'smooth',block:'center',inline:'nearest'});},window.matchMedia('(max-width: 900px)').matches?120:0);if(p==='pembayaran'&&focusPaymentName){const field=document.querySelector('#payment-student-list .payment-student-select');if(field){field.scrollIntoView({behavior:'smooth',block:'center'});field.focus({preventScroll:true});if(typeof field.select==='function')field.select();}else{setTimeout(()=>{const f=document.querySelector('#payment-student-list .payment-student-select');if(f){f.scrollIntoView({behavior:'smooth',block:'center'});f.focus({preventScroll:true});}},80);}}}
 document.querySelectorAll('.nav button[data-page]').forEach(b=>b.addEventListener('click',()=>{
   showPage(b.dataset.page);
   // Setelah halaman dipilih, seluruh bagian menu ditutup kembali.
@@ -3234,6 +3236,48 @@ document.getElementById('cash-form').addEventListener('reset',()=>setTimeout(()=
 function syncCashDateDisplay(){const source=document.getElementById('cash-date'),display=document.getElementById('cash-date-display');if(source&&display)display.value=formatPaymentDate(source.value)}
 function openCashDatePicker(){const picker=document.getElementById('cash-date');if(!picker)return;if(typeof picker.showPicker==='function')picker.showPicker();else picker.click()}
 document.getElementById('cash-date').addEventListener('change',syncCashDateDisplay);syncCashDateDisplay();
+
+function cashFixedCategoryDefaultDescription(name){
+ const key=String(name||'').toLocaleLowerCase('id');
+ if(key==='listrik')return 'Pembayaran token atau tagihan listrik lembaga dan unit terkait.';
+ if(key==='sembako')return 'Pembelian kebutuhan pokok dan bahan konsumsi rutin lembaga.';
+ if(key==='bpjs')return 'Pembayaran iuran BPJS Kesehatan atau Ketenagakerjaan.';
+ if(key==='lainnya')return 'Pengeluaran tetap rutin yang belum termasuk kategori khusus lainnya.';
+ return 'Pengeluaran tetap lembaga yang sesuai dengan kategori ini.';
+}
+function defaultCashFixedCategories(){return ['Listrik','Sembako','BPJS','Lainnya'].map(name=>({name,description:cashFixedCategoryDefaultDescription(name),active:true}));}
+function activeCashFixedCategories(){return (db.cashFixedCategories||[]).filter(x=>x.active!==false);}
+function renderCashFixedCategoryOptions(selected=''){
+ const sel=document.getElementById('cash-fixed-category');if(!sel)return;
+ sel.innerHTML='<option value="">Pilih kategori</option>'+activeCashFixedCategories().map(x=>`<option value="${esc(x.name)}">${esc(x.name)}</option>`).join('');
+ if(selected&&activeCashFixedCategories().some(x=>x.name===selected))sel.value=selected;
+ renderCashFixedCategoryDescription();
+}
+function renderCashFixedCategoryDescription(){
+ const sel=document.getElementById('cash-fixed-category'),box=document.getElementById('cash-fixed-category-description');if(!sel||!box)return;
+ const item=(db.cashFixedCategories||[]).find(x=>x.name===sel.value);box.textContent=item?item.description:'Pilih kategori untuk melihat penjelasannya.';
+}
+function renderCashFixedCategorySettings(){
+ const box=document.getElementById('cash-fixed-category-settings-list');if(!box)return;
+ box.innerHTML=(db.cashFixedCategories||[]).map((x,i)=>`<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:12px;border:1px solid var(--line);border-radius:10px;margin:8px 0;flex-wrap:wrap"><div style="flex:1;min-width:200px"><strong>${esc(x.name)}</strong> <small style="color:var(--muted)">${x.active?'Aktif':'Nonaktif'}</small><p style="margin:5px 0 0;color:var(--muted);font-size:12px">${esc(x.description)}</p></div><div><button class="btn small secondary" type="button" onclick="editCashFixedCategory(${i})">Edit</button> <button class="btn small ${x.active?'danger':'secondary'}" type="button" onclick="toggleCashFixedCategory(${i})">${x.active?'Nonaktifkan':'Aktifkan'}</button></div></div>`).join('')||'<p class="empty">Belum ada kategori pengeluaran tetap.</p>';
+}
+function addCashFixedCategory(){
+ const nameEl=document.getElementById('new-cash-fixed-category'),descEl=document.getElementById('new-cash-fixed-category-description'),name=String(nameEl?.value||'').trim(),description=String(descEl?.value||'').trim();
+ if(!name){showAppNotice('Nama kategori belum diisi','Masukkan nama kategori pengeluaran tetap.');nameEl?.focus();return;}
+ if((db.cashFixedCategories||[]).some(x=>x.name.toLocaleLowerCase('id')===name.toLocaleLowerCase('id'))){showAppNotice('Kategori sudah ada','Gunakan nama lain atau edit kategori yang tersedia.');return;}
+ db.cashFixedCategories.push({name,description:description||cashFixedCategoryDefaultDescription(name),active:true});nameEl.value='';descEl.value='';save();renderCashFixedCategorySettings();renderCashFixedCategoryOptions(name);
+}
+function editCashFixedCategory(i){
+ const item=db.cashFixedCategories?.[i];if(!item)return;const name=prompt('Ubah nama kategori:',item.name);if(name===null)return;const next=name.trim();if(!next){showAppNotice('Nama kategori tidak valid','Nama kategori tidak boleh kosong.');return;}
+ if(db.cashFixedCategories.some((x,j)=>j!==i&&x.name.toLocaleLowerCase('id')===next.toLocaleLowerCase('id'))){showAppNotice('Nama kategori sudah digunakan','Gunakan nama kategori yang berbeda.');return;}
+ const description=prompt('Ubah penjelasan kategori:',item.description||cashFixedCategoryDefaultDescription(next));if(description===null)return;item.name=next;item.description=description.trim()||cashFixedCategoryDefaultDescription(next);save();renderCashFixedCategorySettings();renderCashFixedCategoryOptions(next);
+}
+function toggleCashFixedCategory(i){
+ const item=db.cashFixedCategories?.[i];if(!item)return;if(item.active&&db.cashFixedCategories.filter(x=>x.active!==false).length<=1){showAppNotice('Kategori terakhir','Minimal satu kategori harus tetap aktif.');return;}
+ item.active=!item.active;save();renderCashFixedCategorySettings();renderCashFixedCategoryOptions();
+}
+function openCashCategorySettings(){showPage('pengaturan');setTimeout(()=>document.getElementById('new-cash-fixed-category')?.focus(),120);}
+
 const CASH_ELECTRICITY_ITEMS=[
  {name:'Token Madrasah',token:'45139361807'},
  {name:'Token Rumah Putih',token:'45043354997'},
@@ -3253,6 +3297,7 @@ function updateCashFixedCategoryFields(){
  const isFixed=isOut&&document.getElementById('cash-expense-type').value==='Tetap';
  const category=document.getElementById('cash-fixed-category');
  const selected=category?.value||'';
+ renderCashFixedCategoryDescription();
  const catWrap=document.getElementById('cash-fixed-category-wrap');
  const electricAccordion=document.getElementById('cash-electricity-accordion');
  const groceryAccordion=document.getElementById('cash-grocery-accordion');
@@ -3341,7 +3386,7 @@ document.getElementById('cash-expense-type').addEventListener('change',()=>{upda
 document.getElementById('cash-fixed-category').addEventListener('change',updateCashFixedCategoryFields);
 document.getElementById('cash-electricity').addEventListener('change',updateCashFixedCategoryFields);
 document.getElementById('cash-grocery-item').addEventListener('change',updateCashFixedCategoryFields);
-renderCashGroceryOptions();toggleCashExpenseType();updateCashDirectionStyle();updateCashExpenseStyle();updateCashFixedCategoryFields();
+renderCashGroceryOptions();renderCashFixedCategoryOptions();renderCashFixedCategorySettings();toggleCashExpenseType();updateCashDirectionStyle();updateCashExpenseStyle();updateCashFixedCategoryFields();
 
 let pendingCashTransaction=null;
 let cashSuccessTimer=null;
@@ -3395,7 +3440,7 @@ document.getElementById('cash-form').addEventListener('submit',e=>{
  let expenseCategory='',expenseItem='',electricityName='',electricityToken='',itemQuantity='',itemUnit='';
  if(direction==='out'&&expenseType==='Tetap'){
   expenseCategory=document.getElementById('cash-fixed-category').value;
-  if(!expenseCategory){showAppNotice('Kategori belum dipilih','Pilih kategori listrik, sembako, atau pengeluaran tetap lainnya.');document.getElementById('cash-fixed-category').focus();return;}
+  if(!expenseCategory){showAppNotice('Kategori belum dipilih','Pilih salah satu kategori pengeluaran tetap.');document.getElementById('cash-fixed-category').focus();return;}
   if(expenseCategory==='Listrik'){
    electricityName=document.getElementById('cash-electricity').value;
    const opt=document.getElementById('cash-electricity').selectedOptions[0];electricityToken=opt?.dataset?.token||'';
