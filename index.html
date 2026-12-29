@@ -1539,12 +1539,15 @@ body.dark-mode .paid-students-section h5{color:#86efac}
     </div></div>
     <div class="field"><label>Kelas</label><input id="s-class" list="class-options" required placeholder="Pilih / ketik kelas"><datalist id="class-options"><option>Abu Ubaidah</option><option>Zubair bin Awwam</option><option>Ali bin Abi Thalib</option><option>Utsman</option><option>Fatimah & Umar</option><option>Abdurrahman</option></datalist></div>
     <div class="field"><label>Ustadz / Ustadzah</label><input id="s-teacher" list="teacher-options" placeholder="Pilih / ketik ustadz" required><datalist id="teacher-options"><option>Ustadz Sidik</option><option>Ustadzah Mega</option><option>Ustadzah Melva</option></datalist></div>
-    <div class="field"><label>Nominal SPP per Bulan</label><input id="s-fee" type="text" inputmode="numeric" required placeholder="Rp. 100.000">
-     <div class="quick-amounts">
+    <div class="field student-fee-field"><label for="s-fee-type">Pilihan SPP</label>
+     <select id="s-fee-type" onchange="updateStudentFeeMode()"><option value="Berbayar">SPP Berbayar</option><option value="Gratis (SKTM)">Gratis — Surat Keterangan Tidak Mampu (SKTM)</option></select>
+     <label for="s-fee" class="student-fee-amount-label">Nominal SPP per Bulan</label>
+     <input id="s-fee" type="text" inputmode="numeric" autocomplete="off" required placeholder="Rp. 100.000">
+     <div class="quick-amounts student-fee-presets">
       <button class="quick-amount" type="button" onclick="setStudentFeePreset(50000)">Rp50.000</button>
       <button class="quick-amount" type="button" onclick="setStudentFeePreset(75000)">Rp75.000</button>
       <button class="quick-amount" type="button" onclick="setStudentFeePreset(100000)">Rp100.000</button>
-     </div><small style="color:var(--muted)">Pilih nominal cepat atau ketik nominal sendiri.</small></div>
+     </div><small id="student-fee-help" style="color:var(--muted)">Pilih nominal cepat atau ketik nominal sendiri.</small></div>
     <div class="field"><label>Status</label><select id="s-status"><option>Aktif</option><option>Nonaktif</option></select></div>
    </div><div class="toolbar" style="margin-top:15px"><button class="btn" type="submit">Simpan Santri</button><button class="btn secondary" type="button" onclick="closeStudentForm()">Batal</button></div></form></div>
    <div id="student-confirm-panel" hidden aria-modal="true" role="dialog" aria-labelledby="student-confirm-title">
@@ -2462,7 +2465,7 @@ function renderDashboard(){
   const notYetDue=!!(joinedPeriod&&period<joinedPeriod);
   const paid=db.transactions.filter(t=>t.studentId===s.id&&t.period===period&&t.type==='SPP Bulanan').reduce((n,t)=>n+Number(t.amount||0),0);
   const fee=Number(s.fee||0),left=notYetDue?0:Math.max(0,fee-paid);
-  const status=notYetDue?'Belum Masuk':(fee>0&&paid>=fee?'Lunas':paid>0?'Sebagian':'Belum Bayar');
+  const status=s.feeType==='Gratis (SKTM)'?'Gratis':(notYetDue?'Belum Masuk':(fee>0&&paid>=fee?'Lunas':paid>0?'Sebagian':'Belum Bayar'));
   return {student:s,fee,paid,left,status,notYetDue};
  });
  const billed=dueRows.filter(x=>!x.notYetDue).reduce((n,x)=>n+x.fee,0);
@@ -2508,7 +2511,7 @@ function renderDashboardCharts(monthTx,period,dueRows){
  dashboardBars('dash-spp-trend-bars',trend.map(x=>({label:x.label,income:x.value})),[{key:'income',label:'SPP',short:'SPP',color:'#16877b'}]);
  // Rekap per kelas, menggunakan perhitungan yang sama dengan menu Rekap SPP Per Kelas.
  const classNames=[...new Set(db.students.filter(s=>s.status==='Aktif').map(s=>s.clas).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));
- const classes=classNames.map(clas=>{const students=db.students.filter(s=>s.status==='Aktif'&&s.clas===clas);const rows=students.map(student=>{const fee=Number(student.fee||0),paid=db.transactions.filter(t=>t.studentId===student.id&&t.period===period&&t.type==='SPP Bulanan').reduce((n,t)=>n+Number(t.amount||0),0),due=Math.max(0,fee-paid);return {fee,paid,due,status:due===0&&fee>0?'Lunas':paid>0?'Sebagian':'Belum Bayar'};});return {clas,count:students.length,billed:sum(rows,'fee'),collected:sum(rows,'paid'),arrears:sum(rows,'due'),paidCount:rows.filter(x=>x.status==='Lunas').length,unpaidCount:rows.filter(x=>x.status!=='Lunas').length};});
+ const classes=classNames.map(clas=>{const students=db.students.filter(s=>s.status==='Aktif'&&s.clas===clas);const rows=students.map(student=>{const fee=Number(student.fee||0),paid=db.transactions.filter(t=>t.studentId===student.id&&t.period===period&&t.type==='SPP Bulanan').reduce((n,t)=>n+Number(t.amount||0),0),due=Math.max(0,fee-paid);return {fee,paid,due,status:student.feeType==='Gratis (SKTM)'?'Gratis':(due===0&&fee>0?'Lunas':paid>0?'Sebagian':'Belum Bayar')};});return {clas,count:students.length,billed:sum(rows,'fee'),collected:sum(rows,'paid'),arrears:sum(rows,'due'),paidCount:rows.filter(x=>x.status==='Lunas').length,unpaidCount:rows.filter(x=>x.status==='Belum Bayar'||x.status==='Sebagian').length,freeCount:rows.filter(x=>x.status==='Gratis').length};});
  const collected=sum(classes,'collected'),arrears=sum(classes,'arrears');
  dashboardDonut('dash-class-pie','dash-class-legend',[{label:'Terkumpul',value:collected,color:'#27a36a'},{label:'Tunggakan',value:arrears,color:'#df6666'}],'Total tagihan',rupiah(collected+arrears));
  dashboardBars('dash-class-bars',classes.map(x=>({label:x.clas,income:x.collected,arrears:x.arrears})),[{key:'income',label:'Terkumpul',short:'Masuk',color:'#27a36a'},{key:'arrears',label:'Tunggakan',short:'Tunggak',color:'#df6666'}]);
@@ -2543,20 +2546,21 @@ function renderDashboardCharts(monthTx,period,dueRows){
 function activeFeeCount(fee){return db.students.filter(s=>s.status==='Aktif'&&Number(s.fee||0)===fee).length}
 function studentName(id){return db.students.find(s=>s.id===id)?.name||'Santri dihapus'}
 function periodName(p){if(!p)return '-';let [y,m]=p.split('-');return months[Number(m)-1]+' '+y}
-function renderStudents(){let q=(document.getElementById('search-santri')?.value||'').toLowerCase(),cl=document.getElementById('filter-kelas')?.value||'';let classes=[...new Set(db.students.map(s=>s.clas).filter(Boolean))];let f=document.getElementById('filter-kelas');if(f){let old=f.value;f.innerHTML='<option value="">Semua kelas</option>'+classes.map(c=>`<option>${esc(c)}</option>`).join('');f.value=classes.includes(old)?old:'';cl=f.value}let arr=db.students.filter(s=>(!cl||s.clas===cl)&&[s.name,s.clas,s.teacher].join(' ').toLowerCase().includes(q));document.getElementById('student-table').innerHTML=arr.map((s,i)=>`<tr><td><div class="student-name-actions"><span class="student-row-number">${i+1}</span><button class="btn small secondary" onclick="editStudent('${s.id}')">Edit</button><button class="btn small danger" onclick="deleteStudent('${s.id}')">Hapus</button><b>${esc(s.name)}</b></div></td><td>${esc(s.clas)}</td><td>${esc(s.teacher)}</td><td>${esc(formatPaymentDate(s.date))}</td><td>${rupiah(s.fee).replace('Rp ','Rp. ')}</td><td><span class="pill ${s.status==='Aktif'?'':'red'}">${esc(s.status)}</span></td></tr>`).join('')||'<tr><td colspan="7" class="empty">Belum ada data santri.</td></tr>';let dc=document.getElementById('due-class');if(dc){let old=dc.value;dc.innerHTML='<option value="">Semua kelas</option>'+classes.map(c=>`<option>${esc(c)}</option>`).join('');dc.value=classes.includes(old)?old:''}}
-function setStudentFeePreset(amount=100000){document.getElementById('s-fee').value='Rp. '+Number(amount).toLocaleString('id-ID')}
-function openStudentForm(){document.getElementById('student-form').reset();document.getElementById('student-id').value='';document.getElementById('s-date').value='2026-12-01';syncStudentDateDisplay();document.getElementById('s-fee').value='Rp. 100.000';document.getElementById('student-form-title').textContent='Tambah Santri';document.getElementById('student-form-panel').hidden=false;document.body.classList.add('student-modal-open');setTimeout(()=>document.getElementById('s-name').focus(),80)}
+function renderStudents(){let q=(document.getElementById('search-santri')?.value||'').toLowerCase(),cl=document.getElementById('filter-kelas')?.value||'';let classes=[...new Set(db.students.map(s=>s.clas).filter(Boolean))];let f=document.getElementById('filter-kelas');if(f){let old=f.value;f.innerHTML='<option value="">Semua kelas</option>'+classes.map(c=>`<option>${esc(c)}</option>`).join('');f.value=classes.includes(old)?old:'';cl=f.value}let arr=db.students.filter(s=>(!cl||s.clas===cl)&&[s.name,s.clas,s.teacher].join(' ').toLowerCase().includes(q));document.getElementById('student-table').innerHTML=arr.map((s,i)=>`<tr><td><div class="student-name-actions"><span class="student-row-number">${i+1}</span><button class="btn small secondary" onclick="editStudent('${s.id}')">Edit</button><button class="btn small danger" onclick="deleteStudent('${s.id}')">Hapus</button><b>${esc(s.name)}</b></div></td><td>${esc(s.clas)}</td><td>${esc(s.teacher)}</td><td>${esc(formatPaymentDate(s.date))}</td><td>${s.feeType==='Gratis (SKTM)'?'Gratis (SKTM)':rupiah(s.fee).replace('Rp ','Rp. ')}</td><td><span class="pill ${s.status==='Aktif'?'':'red'}">${esc(s.status)}</span></td></tr>`).join('')||'<tr><td colspan="7" class="empty">Belum ada data santri.</td></tr>';let dc=document.getElementById('due-class');if(dc){let old=dc.value;dc.innerHTML='<option value="">Semua kelas</option>'+classes.map(c=>`<option>${esc(c)}</option>`).join('');dc.value=classes.includes(old)?old:''}}
+function setStudentFeePreset(amount=100000){const input=document.getElementById('s-fee');if(!input)return;document.getElementById('s-fee-type').value='Berbayar';updateStudentFeeMode();input.value='Rp. '+Number(amount).toLocaleString('id-ID')}
+function updateStudentFeeMode(){const type=document.getElementById('s-fee-type'),input=document.getElementById('s-fee'),presets=document.querySelector('#student-form-panel .student-fee-presets'),help=document.getElementById('student-fee-help');if(!type||!input)return;const free=type.value==='Gratis (SKTM)';input.disabled=free;input.required=!free;input.value=free?'Rp. 0':(!input.value||parseMoney(input.value)===0?'Rp. 100.000':input.value);if(presets)presets.hidden=free;if(help)help.textContent=free?'SPP dibebaskan berdasarkan Surat Keterangan Tidak Mampu (SKTM).':'Pilih nominal cepat atau ketik nominal sendiri.'}
+function openStudentForm(){document.getElementById('student-form').reset();document.getElementById('student-id').value='';document.getElementById('s-date').value='2026-12-01';syncStudentDateDisplay();document.getElementById('s-fee-type').value='Berbayar';document.getElementById('s-fee').value='Rp. 100.000';updateStudentFeeMode();document.getElementById('student-form-title').textContent='Tambah Santri';document.getElementById('student-form-panel').hidden=false;document.body.classList.add('student-modal-open');setTimeout(()=>document.getElementById('s-name').focus(),80)}
 function syncStudentDateDisplay(){const source=document.getElementById('s-date'),display=document.getElementById('s-date-display');if(source&&display)display.value=formatPaymentDate(source.value)}
 function openStudentDatePicker(){const picker=document.getElementById('s-date');if(!picker)return;if(typeof picker.showPicker==='function')picker.showPicker();else picker.click()}
 document.getElementById('s-date').addEventListener('change',syncStudentDateDisplay);
 function closeStudentForm(){document.getElementById('student-form-panel').hidden=true;document.body.classList.remove('student-modal-open')}
 document.getElementById('student-form-panel').addEventListener('click',e=>{if(e.target.id==='student-form-panel')closeStudentForm()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.getElementById('student-form-panel').hidden)closeStudentForm()});
 let pendingStudentSave=null;
-document.getElementById('student-form').addEventListener('submit',e=>{e.preventDefault();let id=document.getElementById('student-id').value;pendingStudentSave={id:id||crypto.randomUUID(),isEdit:!!id,name:document.getElementById('s-name').value.trim(),date:document.getElementById('s-date').value,clas:document.getElementById('s-class').value.trim(),teacher:document.getElementById('s-teacher').value.trim(),fee:parseMoney(document.getElementById('s-fee').value),status:document.getElementById('s-status').value};showStudentConfirmation()});
-function showStudentConfirmation(){if(!pendingStudentSave)return;const s=pendingStudentSave;const rows=[['Nama Santri',s.name],['Tanggal Masuk',formatPaymentDate(s.date)],['Kelas',s.clas],['Ustadz / Ustadzah',s.teacher],['Nominal SPP per Bulan',rupiah(s.fee).replace('Rp ','Rp. ')],['Status',s.status]];document.getElementById('student-confirm-title').textContent=s.isEdit?'Konfirmasi Perubahan Data':'Konfirmasi Data Santri Baru';document.getElementById('student-confirm-summary').innerHTML=rows.map(([k,v])=>`<div class="summary-row"><span class="summary-label">${esc(k)}</span><span class="summary-value">${esc(String(v||'-'))}</span></div>`).join('');document.getElementById('student-confirm-panel').hidden=false}
+document.getElementById('student-form').addEventListener('submit',e=>{e.preventDefault();let id=document.getElementById('student-id').value;pendingStudentSave={id:id||crypto.randomUUID(),isEdit:!!id,name:document.getElementById('s-name').value.trim(),date:document.getElementById('s-date').value,clas:document.getElementById('s-class').value.trim(),teacher:document.getElementById('s-teacher').value.trim(),fee:document.getElementById('s-fee-type').value==='Gratis (SKTM)'?0:parseMoney(document.getElementById('s-fee').value),feeType:document.getElementById('s-fee-type').value,status:document.getElementById('s-status').value};showStudentConfirmation()});
+function showStudentConfirmation(){if(!pendingStudentSave)return;const s=pendingStudentSave;const rows=[['Nama Santri',s.name],['Tanggal Masuk',formatPaymentDate(s.date)],['Kelas',s.clas],['Ustadz / Ustadzah',s.teacher],['Nominal SPP per Bulan',s.feeType==='Gratis (SKTM)'?'Gratis (SKTM) — SKTM':rupiah(s.fee).replace('Rp ','Rp. ')],['Status',s.status]];document.getElementById('student-confirm-title').textContent=s.isEdit?'Konfirmasi Perubahan Data':'Konfirmasi Data Santri Baru';document.getElementById('student-confirm-summary').innerHTML=rows.map(([k,v])=>`<div class="summary-row"><span class="summary-label">${esc(k)}</span><span class="summary-value">${esc(String(v||'-'))}</span></div>`).join('');document.getElementById('student-confirm-panel').hidden=false}
 function cancelStudentConfirmation(){document.getElementById('student-confirm-panel').hidden=true;pendingStudentSave=null}
 function confirmStudentSave(){if(!pendingStudentSave)return;const s=pendingStudentSave;if(s.isEdit)db.students=db.students.map(x=>x.id===s.id?{...x,...s}:x);else{const {isEdit,...newStudent}=s;db.students.push(newStudent)}pendingStudentSave=null;document.getElementById('student-confirm-panel').hidden=true;closeStudentForm();save();showPage('santri')}
-function editStudent(id){let s=db.students.find(x=>x.id===id);if(!s)return;openStudentForm();document.getElementById('student-form-title').textContent='Edit Data Santri';document.getElementById('student-id').value=s.id;document.getElementById('s-name').value=s.name;document.getElementById('s-date').value=s.date;syncStudentDateDisplay();document.getElementById('s-class').value=s.clas;document.getElementById('s-teacher').value=s.teacher;document.getElementById('s-fee').value=rupiah(s.fee).replace('Rp ','Rp. ');document.getElementById('s-status').value=s.status}
+function editStudent(id){let s=db.students.find(x=>x.id===id);if(!s)return;openStudentForm();document.getElementById('student-form-title').textContent='Edit Data Santri';document.getElementById('student-id').value=s.id;document.getElementById('s-name').value=s.name;document.getElementById('s-date').value=s.date;syncStudentDateDisplay();document.getElementById('s-class').value=s.clas;document.getElementById('s-teacher').value=s.teacher;document.getElementById('s-fee-type').value=s.feeType==='Gratis (SKTM)'?'Gratis (SKTM)':'Berbayar';document.getElementById('s-fee').value=rupiah(s.fee).replace('Rp ','Rp. ');updateStudentFeeMode();document.getElementById('s-status').value=s.status}
 function deleteStudent(id){if(confirm('Hapus data santri ini? Riwayat transaksi tetap disimpan.')){db.students=db.students.filter(s=>s.id!==id);save()}}
 function fillStudentSelects(){
  const active=db.students.filter(s=>s.status==='Aktif');
@@ -3028,10 +3032,10 @@ function renderAnnualCard(){
   let period=`${year}-${String(m).padStart(2,'0')}`;
   let tx=db.transactions.filter(t=>t.studentId===id&&t.period===period&&t.type==='SPP Bulanan');
   let paid=tx.reduce((n,t)=>n+Number(t.amount||0),0),fee=Number(s.fee||0),remaining=Math.max(0,fee-paid);
-  let status=paid>=fee&&fee>0?'Lunas':paid>0?'Sebagian':'Belum Bayar';
+  let status=s.feeType==='Gratis (SKTM)'?'Gratis':(paid>=fee&&fee>0?'Lunas':paid>0?'Sebagian':'Belum Bayar');
   records.push({m,period,tx,paid,fee,remaining,status});
  }
- let totalPaid=records.reduce((n,r)=>n+r.paid,0),totalFee=records.reduce((n,r)=>n+r.fee,0),monthsPaid=records.filter(r=>r.paid>=r.fee&&r.fee>0).length,unpaid=records.filter(r=>r.paid<r.fee).length;
+ let totalPaid=records.reduce((n,r)=>n+r.paid,0),totalFee=records.reduce((n,r)=>n+r.fee,0),monthsPaid=records.filter(r=>r.status==='Lunas').length,unpaid=records.filter(r=>r.status==='Belum Bayar'||r.status==='Sebagian').length;
  holder.innerHTML=`
  <div class="annual-card" style="border:1px solid #e0e7ee;border-radius:16px;overflow:hidden;background:#fff;box-shadow:0 8px 25px #2032470c">
   <div style="background:linear-gradient(115deg,#17324d,#24766f);color:white;padding:22px 24px">
@@ -3076,9 +3080,9 @@ function classSPPData(){
   let rows=students.map(s=>{
    let paid=db.transactions.filter(t=>t.studentId===s.id&&t.period===period&&t.type==='SPP Bulanan').reduce((n,t)=>n+Number(t.amount||0),0);
    let fee=Number(s.fee||0),due=Math.max(0,fee-paid);
-   return {student:s,fee,paid,due,status:due===0&&fee>0?'Lunas':paid>0?'Sebagian':'Belum Bayar'};
+   return {student:s,fee,paid,due,status:student.feeType==='Gratis (SKTM)'?'Gratis':(due===0&&fee>0?'Lunas':paid>0?'Sebagian':'Belum Bayar')};
   });
-  return {clas,students:rows,count:rows.length,billed:rows.reduce((n,x)=>n+x.fee,0),collected:rows.reduce((n,x)=>n+x.paid,0),arrears:rows.reduce((n,x)=>n+x.due,0),paidCount:rows.filter(x=>x.status==='Lunas').length,unpaidCount:rows.filter(x=>x.status!=='Lunas').length};
+  return {clas,students:rows,count:rows.length,billed:rows.reduce((n,x)=>n+x.fee,0),collected:rows.reduce((n,x)=>n+x.paid,0),arrears:rows.reduce((n,x)=>n+x.due,0),paidCount:rows.filter(x=>x.status==='Lunas').length,unpaidCount:rows.filter(x=>x.status==='Belum Bayar'||x.status==='Sebagian').length,freeCount:rows.filter(x=>x.status==='Gratis').length};
  });
 }
 function renderClassSPP(){
@@ -3625,16 +3629,17 @@ function getFinancialRecapData(){
   const studentPayments=students.map(student=>{
    const paid=spp.filter(t=>t.studentId===student.id).reduce((n,t)=>n+Number(t.amount||0),0);
    const fee=Number(student.fee||0);
-   const isPaid=fee>0?paid>=fee:paid>0;
+   const isPaid=student.feeType==='Gratis (SKTM)'||(fee>0?paid>=fee:paid>0);
    return {student,paid,fee,isPaid};
   });
   const ids=new Set(students.map(s=>s.id));
   const list=spp.filter(t=>ids.has(t.studentId));
   const cash=list.filter(t=>String(t.method||'Cash').toLowerCase()==='cash').reduce((n,t)=>n+Number(t.amount||0),0);
   const transfer=list.filter(t=>String(t.method||'Cash').toLowerCase()==='transfer').reduce((n,t)=>n+Number(t.amount||0),0);
-  const paidStudents=studentPayments.filter(x=>x.isPaid);
-  const unpaidStudents=studentPayments.filter(x=>!x.isPaid);
-  return {clas,cash,transfer,total:cash+transfer,count:list.length,studentCount:students.length,paidCount:paidStudents.length,unpaidCount:unpaidStudents.length,paidStudents,unpaidStudents};
+  const paidStudents=studentPayments.filter(x=>x.isPaid&&x.student.feeType!=='Gratis (SKTM)');
+  const unpaidStudents=studentPayments.filter(x=>!x.isPaid&&x.student.feeType!=='Gratis (SKTM)');
+  const freeStudents=studentPayments.filter(x=>x.student.feeType==='Gratis (SKTM)');
+  return {clas,cash,transfer,total:cash+transfer,count:list.length,studentCount:students.length,paidCount:paidStudents.length,unpaidCount:unpaidStudents.length,freeCount:freeStudents.length,paidStudents,unpaidStudents,freeStudents};
  });
  const unknown=spp.filter(t=>!(db.students||[]).some(s=>s.id===t.studentId));
  if(unknown.length){
@@ -5128,7 +5133,7 @@ body.dark-mode #page-evaluasi .financial-table tfoot td:not(.cash-cell):not(.tra
  function addTextKeyboard(){const list=$('#payment-student-list');if(!list||$('#rq-vkb-text'))return;const wrap=document.createElement('div');wrap.id='rq-vkb-text';wrap.className='rq-vkb-wrap';const panel=document.createElement('div');panel.className='rq-vkb-panel';const rows=[['qwertyuiop'],['asdfghjkl'],['⇧zxcvbnm⌫'],['?@-.','Spasi','Enter']];let upper=false;
   rows.forEach(row=>{const line=document.createElement('div');line.className='rq-vkb-row';const keys=row.length===1&&row[0].length>1?Array.from(row[0]):row;keys.forEach(k=>{const wide=['⇧','⌫','Enter','Spasi'].includes(k);line.appendChild(key(k,wide?'wide':'',()=>{const el=activeText||$('.payment-student-select');if(!el)return;if(k==='⌫')erase(el);else if(k==='⇧'){upper=!upper;panel.querySelectorAll('[data-letter]').forEach(x=>x.textContent=upper?x.dataset.letter.toUpperCase():x.dataset.letter);}else if(k==='Enter'){el.blur()}else insert(el,k==='Spasi'?' ':upper&&/^[a-z]$/.test(k)?k.toUpperCase():k)}));const btn=line.lastChild;if(/^[a-z]$/.test(k)){btn.dataset.letter=k;}});panel.appendChild(line);});wrap.appendChild(toggle('Keyboard QWERTY',panel));wrap.appendChild(panel);list.insertAdjacentElement('afterend',wrap);
  }
- function addNumberKeyboard(id,label){const input=document.getElementById(id);if(!input||input.dataset.vkbReady)return;input.dataset.vkbReady='1';const wrap=document.createElement('div');wrap.className='rq-vkb-wrap rq-vkb-number';const panel=document.createElement('div');panel.className='rq-vkb-panel';const grid=document.createElement('div');grid.className='rq-vkb-grid';[['1','2','3'],['4','5','6'],['7','8','9'],['00','0','⌫']].forEach(row=>row.forEach(k=>grid.appendChild(key(k,k==='⌫'?'wide':'',()=>{if(k==='⌫')erase(input);else insert(input,k)}))));panel.appendChild(grid);wrap.appendChild(toggle(label,panel));wrap.appendChild(panel);input.insertAdjacentElement('afterend',wrap);}
+ function addNumberKeyboard(id,label){const input=document.getElementById(id);if(!input||input.dataset.vkbReady)return;input.dataset.vkbReady='1';const wrap=document.createElement('div');wrap.className='rq-vkb-wrap rq-vkb-number';const panel=document.createElement('div');panel.className='rq-vkb-panel';const grid=document.createElement('div');grid.className='rq-vkb-grid';[['1','2','3'],['4','5','6'],['7','8','9'],['00','0','⌫']].forEach(row=>row.forEach(k=>grid.appendChild(key(k,k==='⌫'?'wide':'',()=>{if(k==='⌫')erase(input);else insert(input,k)}))));panel.appendChild(grid);wrap.appendChild(toggle(label,panel));wrap.appendChild(panel);const anchor=input.closest('.rq-clear-wrap')||input;anchor.insertAdjacentElement('afterend',wrap);}
  function init(){addTextKeyboard();[['p-amount','Keyboard Angka SPP'],['cash-amount','Keyboard Angka Kas'],['cash-opening','Keyboard Angka Saldo'],['s-fee','Keyboard Angka SPP Santri']].forEach(x=>addNumberKeyboard(x[0],x[1]));}
  document.addEventListener('focusin',e=>{if(e.target.matches('#payment-student-list .payment-student-select, #cash-description, #p-note, #s-name, #s-class, #s-teacher, #cash-grocery-other'))activeText=e.target;});
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
@@ -5187,3 +5192,17 @@ body.dark-mode #page-evaluasi .financial-table tfoot td:not(.cash-cell):not(.tra
 })();
 </script>
 
+<style id="rq-student-fee-layout-and-sktm-v1">
+#student-form-panel #student-form .student-fee-field{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;width:100%!important;min-width:0!important;box-sizing:border-box!important}
+#student-form-panel #student-form .student-fee-field>.rq-clear-wrap{display:flex!important;flex:0 0 auto!important;align-items:stretch!important;width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important;margin:0!important;gap:6px!important}
+#student-form-panel #student-form #s-fee{display:block!important;flex:1 1 auto!important;width:1%!important;max-width:none!important;min-width:0!important;min-height:54px!important;box-sizing:border-box!important;padding:12px 14px!important;font-size:16px!important}
+#student-form-panel #student-form .student-fee-field>.rq-vkb-number{display:block!important;position:relative!important;flex:0 0 auto!important;width:100%!important;max-width:none!important;min-width:0!important;margin:0!important;box-sizing:border-box!important}
+#student-form-panel #student-form .student-fee-field .rq-vkb-wrap,#student-form-panel #student-form .student-fee-field .rq-vkb-toggle,#student-form-panel #student-form .student-fee-field .rq-vkb-panel{display:block!important;width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important}
+#student-form-panel #student-form .student-fee-field .rq-vkb-toggle{min-height:44px!important;white-space:normal!important}
+#student-form-panel #student-form .student-fee-field .rq-vkb-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;width:100%!important}
+#student-form-panel #student-form .student-fee-field .rq-vkb-key{min-width:0!important;min-height:46px!important}
+#student-form-panel #student-form .student-fee-field select{width:100%!important;min-width:0!important}
+#student-form-panel #student-form .student-fee-field .student-fee-amount-label{margin-top:5px!important}
+#student-form-panel #student-form .student-fee-field [hidden]{display:none!important}
+#student-table td:nth-child(5){white-space:nowrap}
+</style>
