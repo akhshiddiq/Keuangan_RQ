@@ -1618,10 +1618,10 @@ body.dark-mode #page-pengeluaran-tidak-tetap table tfoot th{background:#573719;c
     <div class="panel chart-panel"><h3>Status Pembayaran SPP</h3><p class="chart-caption">Jumlah santri lunas, sebagian, dan belum membayar.</p><div id="dash-status-pie" class="pie-wrap"></div><div id="dash-status-legend" class="chart-legend"></div></div>
     <div class="panel chart-panel"><h3>Jumlah Santri per Status</h3><p class="chart-caption">Perbandingan status pembayaran pada periode terpilih.</p><div id="dash-status-bars" class="bar-chart"></div></div>
     <div class="panel chart-panel"><h3>Pembayaran Melalui SPP</h3><p class="chart-caption">Perbandingan nominal pembayaran Cash dan Transfer.</p><div id="dash-pie" class="pie-wrap"></div><div id="dash-pie-legend" class="chart-legend"></div><div id="dash-method-bars" class="bar-chart"></div></div>
-    <div class="panel chart-panel"><h3>Pemasukan SPP per Bulan</h3><p class="chart-caption">Tren pemasukan SPP enam bulan sampai periode terpilih.</p><div id="dash-spp-trend-pie" class="pie-wrap"></div><div id="dash-spp-trend-legend" class="chart-legend"></div><div id="dash-spp-trend-bars" class="bar-chart"></div></div>
+    <div class="panel chart-panel"><h3>Total Pemasukan per Bulan</h3><p class="chart-caption">Tren seluruh pemasukan SPP dan non-SPP selama enam bulan sampai periode terpilih.</p><div id="dash-spp-trend-pie" class="pie-wrap"></div><div id="dash-spp-trend-legend" class="chart-legend"></div><div id="dash-spp-trend-bars" class="bar-chart"></div></div>
     <div class="panel chart-panel"><h3>Rekap SPP per Kelas</h3><p class="chart-caption">Komposisi SPP terkumpul dan tunggakan.</p><div id="dash-class-pie" class="pie-wrap"></div><div id="dash-class-legend" class="chart-legend"></div></div>
     <div class="panel chart-panel"><h3>Pemasukan dan Tunggakan per Kelas</h3><p class="chart-caption">Perbandingan nominal setiap kelas.</p><div id="dash-class-bars" class="bar-chart"></div></div>
-    <div class="panel chart-panel"><h3>Jenis Pemasukan SPP</h3><p class="chart-caption">Komposisi transaksi berdasarkan jenis pembayaran.</p><div id="dash-type-pie" class="pie-wrap"></div><div id="dash-type-legend" class="chart-legend"></div><div id="dash-type-bars" class="bar-chart"></div></div>
+    <div class="panel chart-panel"><h3>Jenis Pemasukan</h3><p class="chart-caption">Komposisi transaksi berdasarkan jenis pembayaran.</p><div id="dash-type-pie" class="pie-wrap"></div><div id="dash-type-legend" class="chart-legend"></div><div id="dash-type-bars" class="bar-chart"></div></div>
     <div class="panel chart-panel"><h3>Nominal SPP Santri</h3><p class="chart-caption">Jumlah santri berdasarkan tarif SPP per bulan.</p><div id="dash-fee-pie" class="pie-wrap"></div><div id="dash-fee-legend" class="chart-legend"></div><div id="dash-fee-bars" class="bar-chart"></div></div>
    </div>
    <div class="dashboard-section-title"><h2>Data Santri</h2><span>Komposisi santri aktif</span></div>
@@ -1683,9 +1683,10 @@ body.dark-mode #page-pengeluaran-tidak-tetap table tfoot th{background:#573719;c
   </section>
 
   <section class="page" id="page-pembayaran">
-   <div class="heading"><div><h1>Input Pembayaran</h1><p>Catat pembayaran SPP santri melalui cash atau transfer.</p></div></div>
+   <div class="heading"><div><h1>Input Pembayaran &amp; Pemasukan</h1><p>Catat pembayaran SPP santri atau pemasukan selain SPP melalui cash atau transfer.</p></div></div>
    <div class="panel"><form id="payment-form"><div class="form-grid">
-    <div class="field full"><label>Nama Santri</label>
+    <div class="field full"><label for="p-entry-mode">Jenis Input Pemasukan</label><select id="p-entry-mode"><option value="spp">Pembayaran SPP Santri</option><option value="non-spp">Pemasukan Selain SPP</option></select><small style="color:#718092">Pilih Pemasukan Selain SPP untuk mencatat pemasukan seperti Air Indomaret tanpa mengaitkannya dengan nama santri.</small></div>
+    <div class="field full" id="payment-student-field"><label>Nama Santri</label>
      
      <div id="payment-student-list" class="payment-student-list">
       <div class="payment-student-row"><input id="p-student" class="payment-student-select" type="text" autocomplete="off" required placeholder="Ketik nama santri, misalnya A..." aria-label="Cari nama santri"><div class="student-suggestions" role="listbox"></div><div class="student-match-status" aria-live="polite"></div></div>
@@ -1698,7 +1699,7 @@ body.dark-mode #page-pengeluaran-tidak-tetap table tfoot th{background:#573719;c
       <button type="button" class="payment-date-button" onclick="openPaymentDatePicker()" aria-label="Pilih tanggal">▦</button>
       <input id="p-date" type="date" required>
      </div></div>
-    <div class="field full"><label>Bulan / Periode yang Dibayar</label>
+    <div class="field full" id="payment-period-field"><label>Bulan / Periode yang Dibayar</label>
      <div id="payment-period-choices" class="payment-period-choices" aria-label="Pilih satu atau beberapa bulan pembayaran"></div>
      <select id="p-month" required style="display:none" aria-hidden="true"></select>
      <small style="color:#718092">Centang satu atau beberapa bulan. Nominal yang dimasukkan akan dicatat untuk setiap bulan yang dipilih.</small>
@@ -1712,7 +1713,7 @@ body.dark-mode #page-pengeluaran-tidak-tetap table tfoot th{background:#573719;c
      </div><small style="color:#718092">Pilih nominal cepat atau ketik nominal sendiri.</small>
      </div>
     <div class="field"><label>Pembayaran melalui</label><select id="p-method"><option>Cash</option><option>Transfer</option></select></div>
-    <div class="field"><label>Jenis Pemasukan</label><select id="p-type"></select><small style="color:#718092">Pilih Buku, Donasi, atau jenis yang tersedia. Untuk jenis baru, pilih opsi tulis manual.</small></div>
+    <div class="field"><label>Jenis Pemasukan</label><select id="p-type"></select><small style="color:#718092">Pilih jenis pemasukan yang sesuai. Jenis baru dapat ditambahkan melalui Pengaturan.</small></div>
     <div class="field full"><label>Catatan</label><textarea id="p-note" rows="2" placeholder="Catatan tambahan (opsional)"></textarea></div>
     <div class="field full"><label>Bukti Pembayaran (opsional)</label><input id="p-proof" type="file" accept="image/*,.pdf"><small style="color:#718092">Bukti disimpan sebagai bagian dari data transaksi. Gunakan gambar berukuran kecil agar penyimpanan browser tidak cepat penuh.</small></div>
    </div><div class="toolbar" style="margin-top:17px"><button class="btn save-payment-primary" type="submit">Simpan Pembayaran</button><button class="btn secondary" type="reset">Kosongkan</button></div></form></div>
@@ -2326,7 +2327,7 @@ function defaultCashDescriptions(){return [
 'Kamper Kamar Mandi','Cling Pembersih Kaca','Pelet Ikan Nila 7 Kg','Karbol','Pupuk Kotoran Kambing'
 ]}
 function load(){
- const empty={students:[],transactions:[],types:['SPP Bulanan','Uang Pendaftaran','Infaq','Buku','Donasi'],settings:{name:'Rumah Quran Al-Khansa',sub:'Kartu Pembayaran SPP Santri'},cashTransactions:[],cashOpening:0,cashDescriptions:defaultCashDescriptions(),groceryItems:['Beras','Minyak goreng','Telur','Gula','Sarden'].map(name=>({name,active:true})),cashFixedCategories:defaultCashFixedCategories()};
+ const empty={students:[],transactions:[],types:['SPP Bulanan','Uang Pendaftaran','Infaq','Buku','Donasi','Pemasukan Air Indomaret'],settings:{name:'Rumah Quran Al-Khansa',sub:'Kartu Pembayaran SPP Santri'},cashTransactions:[],cashOpening:0,cashDescriptions:defaultCashDescriptions(),groceryItems:['Beras','Minyak goreng','Telur','Gula','Sarden'].map(name=>({name,active:true})),cashFixedCategories:defaultCashFixedCategories()};
  try {
   const raw=storage.getItem(KEY); if(!raw)return empty;
   const value=JSON.parse(raw);
@@ -2347,14 +2348,14 @@ function save(){
  refresh();
  return result&&typeof result.then==='function'?result:Promise.resolve(result!==false);
 }
-if(!Array.isArray(db.types))db.types=['SPP Bulanan','Uang Pendaftaran','Infaq','Buku','Donasi'];
+if(!Array.isArray(db.types))db.types=['SPP Bulanan','Uang Pendaftaran','Infaq','Buku','Donasi','Pemasukan Air Indomaret'];
 db.types=db.types.filter(t=>String(t).trim().toLowerCase()!=='lain-lain');
-['Buku','Donasi'].forEach(t=>{if(!db.types.includes(t))db.types.push(t)});
+['Buku','Donasi','Pemasukan Air Indomaret'].forEach(t=>{if(!db.types.includes(t))db.types.push(t)});
 if(!Array.isArray(db.cashTransactions))db.cashTransactions=[];if(typeof db.cashOpening!=='number')db.cashOpening=0;if(!Array.isArray(db.cashDescriptions))db.cashDescriptions=defaultCashDescriptions();db.cashDescriptions=[...new Set(db.cashDescriptions.map(x=>String(x).trim()).filter(Boolean))];
 if(!Array.isArray(db.cashFixedCategories))db.cashFixedCategories=defaultCashFixedCategories();db.cashFixedCategories=db.cashFixedCategories.map(x=>typeof x==='string'?({name:x,description:cashFixedCategoryDefaultDescription(x),active:true}):({name:String(x?.name||'').trim(),description:String(x?.description||cashFixedCategoryDefaultDescription(x?.name)),active:x?.active!==false})).filter(x=>x.name).filter((x,i,a)=>a.findIndex(y=>y.name.toLocaleLowerCase('id')===x.name.toLocaleLowerCase('id'))===i);['Listrik','Sembako','BPJS','Lainnya'].forEach(name=>{if(!db.cashFixedCategories.some(x=>x.name.toLocaleLowerCase('id')===name.toLocaleLowerCase('id')))db.cashFixedCategories.push({name,description:cashFixedCategoryDefaultDescription(name),active:true});});
  if(!Array.isArray(db.groceryItems))db.groceryItems=['Beras','Minyak goreng','Telur','Gula','Sarden'].map(name=>({name,active:true}));db.groceryItems=db.groceryItems.map(x=>typeof x==='string'?({name:x.trim(),active:true}):({name:String(x?.name||'').trim(),active:x?.active!==false})).filter(x=>x.name).filter((x,i,a)=>a.findIndex(y=>y.name.toLocaleLowerCase('id')===x.name.toLocaleLowerCase('id'))===i);
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function proofArchiveTransactions(){return (db.transactions||[]).filter(t=>t.method==='Transfer'&&t.proof&&String(t.proof).startsWith('data:')).sort((a,b)=>(b.period||'').localeCompare(a.period||'')||(b.date||'').localeCompare(a.date||''));}
+function proofArchiveTransactions(){return (db.transactions||[]).filter(t=>t.studentId&&t.method==='Transfer'&&t.proof&&String(t.proof).startsWith('data:')).sort((a,b)=>(b.period||'').localeCompare(a.period||'')||(b.date||'').localeCompare(a.date||''));}
 function setupProofArchiveMonths(){const sel=document.getElementById('proof-archive-month');if(!sel)return;const old=sel.value;const months=[...new Set(proofArchiveTransactions().map(t=>t.period).filter(Boolean))].sort((a,b)=>b.localeCompare(a));sel.innerHTML='<option value="">Pilih bulan</option>'+months.map(m=>`<option value="${esc(m)}">${esc(periodName(m))}</option>`).join('');if(months.includes(old))sel.value=old;else if(months.length)sel.value=months[0];const cls=document.getElementById('proof-archive-class');if(cls){const previous=cls.value;const classes=[...new Set((db.students||[]).map(st=>String(st.clas||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));cls.innerHTML='<option value="">Semua kelas</option>'+classes.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');if(classes.includes(previous))cls.value=previous;}}
 function filteredProofArchiveTransactions(){const cls=document.getElementById('proof-archive-class')?.value||'';return proofArchiveTransactions().filter(t=>{if(!cls)return true;const st=(db.students||[]).find(x=>x.id===t.studentId)||{};return String(st.clas||'')===cls;});}
 function proofContentMarkup(t){const src=String(t.proof||'');if(src.startsWith('data:image/'))return `<img class="proof-thumb" src="${src}" alt="Bukti transfer ${esc(studentName(t.studentId))}" loading="lazy">`;if(src.startsWith('data:application/pdf'))return '<div class="proof-file-placeholder">Dokumen PDF tersimpan<br><small>Buka melalui Riwayat Pembayaran</small></div>';return '<div class="proof-file-placeholder">Bukti transfer tersimpan</div>';}
@@ -2849,7 +2850,7 @@ function renderDashboard(){
  document.getElementById('stat-income').textContent=rupiah(totalIncome);
  document.getElementById('stat-trans').textContent=monthTx.length;
  document.getElementById('stat-due').textContent=dueRows.filter(x=>!x.notYetDue&&x.status!=='Lunas').length;
- document.getElementById('dash-trans').innerHTML=db.transactions.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).slice(0,8).map(t=>`<tr><td>${esc(formatPaymentDate(t.date))}</td><td>${esc(studentName(t.studentId))}</td><td>${esc(periodName(t.period))}</td><td>${esc(t.method||'-')}</td><td>${rupiah(t.amount)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">Belum ada transaksi.</td></tr>';
+ document.getElementById('dash-trans').innerHTML=db.transactions.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).slice(0,8).map(t=>`<tr><td>${esc(formatPaymentDate(t.date))}</td><td>${esc(t.studentId?studentName(t.studentId):'Pemasukan Non-SPP')}</td><td>${esc(periodName(t.period))}</td><td>${esc(t.method||'-')}</td><td>${rupiah(t.amount)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">Belum ada transaksi.</td></tr>';
  renderDashboardCharts(monthTx,period,dueRows);
 }
 function dashboardDonut(id,legendId,entries,totalLabel,totalValue){
@@ -2877,7 +2878,7 @@ function renderDashboardCharts(monthTx,period,dueRows){
  dashboardBars('dash-status-bars',statusCounts.map(x=>({label:x.label,count:x.value})),[{key:'count',label:'Santri',short:'Jumlah',color:'#6489d4'}]);
  // Metode pembayaran pada periode terpilih.
  const methods=[...new Set(monthTx.map(t=>String(t.method||'Tidak diketahui')))].map((label,i)=>({label,value:sum(monthTx.filter(t=>String(t.method||'Tidak diketahui')===label),'amount'),color:palette[i%palette.length]}));
- dashboardDonut('dash-pie','dash-pie-legend',methods,'Total SPP',rupiah(sum(monthTx,'amount')));
+ dashboardDonut('dash-pie','dash-pie-legend',methods,'Total Pemasukan',rupiah(sum(monthTx,'amount')));
  dashboardBars('dash-method-bars',methods.map(x=>({label:x.label,value:x.value})),[{key:'value',label:'Pembayaran',short:'Nominal',color:'#6489d4'}]);
  // Tren pemasukan SPP enam periode.
  const [py,pm]=period.split('-').map(Number),trend=[];
@@ -3011,6 +3012,21 @@ document.addEventListener('click',e=>{
  }
 });
 
+function updatePaymentInputMode(){
+ const mode=document.getElementById('p-entry-mode')?.value||'spp';
+ const isNonSPP=mode==='non-spp';
+ const studentField=document.getElementById('payment-student-field');
+ const periodField=document.getElementById('payment-period-field');
+ const studentInputs=document.querySelectorAll('#payment-student-list .payment-student-select');
+ if(studentField){studentField.hidden=isNonSPP;studentField.style.display=isNonSPP?'none':'';}
+ if(periodField){periodField.hidden=isNonSPP;periodField.style.display=isNonSPP?'none':'';}
+ studentInputs.forEach(input=>{input.required=!isNonSPP});
+ const type=document.getElementById('p-type');
+ if(isNonSPP&&type&&db.types.includes('Pemasukan Air Indomaret'))type.value='Pemasukan Air Indomaret';
+}
+document.getElementById('p-entry-mode')?.addEventListener('change',updatePaymentInputMode);
+document.getElementById('payment-form').addEventListener('reset',()=>setTimeout(updatePaymentInputMode,0));
+
 function updatePaymentMethodStyle(){
  const method=document.getElementById('p-method');
  if(!method)return;
@@ -3019,6 +3035,7 @@ function updatePaymentMethodStyle(){
  else if(method.value==='Transfer')method.classList.add('payment-transfer');
 }
 document.getElementById('p-method').addEventListener('change',updatePaymentMethodStyle);
+updatePaymentInputMode();
 document.getElementById('payment-form').addEventListener('reset',()=>setTimeout(updatePaymentMethodStyle,0));
 
 document.getElementById('p-type').addEventListener('change',function(){
@@ -3159,47 +3176,49 @@ async function confirmPaymentInput(){
 
 document.getElementById('payment-form').addEventListener('submit',async e=>{
  e.preventDefault();
- const studentIds=selectedPaymentStudentIds();
- if(!studentIds.length){showAppNotice('Nama santri belum dipilih','Pilih minimal satu nama santri sebelum menyimpan pembayaran.');return}
- const duplicateIds=studentIds.filter((id,index)=>studentIds.indexOf(id)!==index);
- if(duplicateIds.length){
-  const duplicateNames=[...new Set(duplicateIds)].map(id=>studentName(id));
-  showAppNotice('Nama santri dipilih lebih dari sekali','Nama yang terduplikasi: '+duplicateNames.join(', ')+'. Hapus salah satu pilihan nama tersebut sebelum melanjutkan.');
-  return;
- }
- const selectedPeriods=getSelectedPaymentPeriods();
- if(!selectedPeriods.length){showAppNotice('Bulan belum dipilih','Pilih minimal satu bulan pembayaran.');return}
+ const isNonSPP=document.getElementById('p-entry-mode')?.value==='non-spp';
  const selectedType=document.getElementById('p-type').value;
- const duplicates=[];
- studentIds.forEach(sId=>selectedPeriods.forEach(period=>{
-  if(db.transactions.some(t=>t.studentId===sId&&t.period===period&&t.type===selectedType))
-   duplicates.push(`${studentName(sId)} — ${periodName(period)}`);
- }));
- if(duplicates.length){
-  showAppNotice('Pembayaran sudah pernah diinput','Tidak bisa menyimpan karena kombinasi santri, bulan, dan jenis berikut sudah tercatat:\n'+duplicates.join('\n')+'. Hapus bulan yang sudah tercatat atau pilih bulan lain.');
-  return;
+ let studentIds=[],selectedPeriods=[];
+ if(!isNonSPP){
+  studentIds=selectedPaymentStudentIds();
+  if(!studentIds.length){showAppNotice('Nama santri belum dipilih','Pilih minimal satu nama santri sebelum menyimpan pembayaran.');return}
+  const duplicateIds=studentIds.filter((id,index)=>studentIds.indexOf(id)!==index);
+  if(duplicateIds.length){
+   const duplicateNames=[...new Set(duplicateIds)].map(id=>studentName(id));
+   showAppNotice('Nama santri dipilih lebih dari sekali','Nama yang terduplikasi: '+duplicateNames.join(', ')+'. Hapus salah satu pilihan nama tersebut sebelum melanjutkan.');
+   return;
+  }
+  selectedPeriods=getSelectedPaymentPeriods();
+  if(!selectedPeriods.length){showAppNotice('Bulan belum dipilih','Pilih minimal satu bulan pembayaran.');return}
+  const duplicates=[];
+  studentIds.forEach(sId=>selectedPeriods.forEach(period=>{
+   if(db.transactions.some(t=>t.studentId===sId&&t.period===period&&t.type===selectedType))duplicates.push(`${studentName(sId)} — ${periodName(period)}`);
+  }));
+  if(duplicates.length){showAppNotice('Pembayaran sudah pernah diinput','Tidak bisa menyimpan karena kombinasi santri, bulan, dan jenis berikut sudah tercatat:\n'+duplicates.join('\n')+'. Hapus bulan yang sudah tercatat atau pilih bulan lain.');return;}
+ }else if(!selectedType||selectedType==='SPP Bulanan'){
+  showAppNotice('Jenis pemasukan belum sesuai','Untuk pemasukan selain SPP, pilih jenis pemasukan non-SPP seperti Pemasukan Air Indomaret.');return;
  }
  const amount=parseMoney(document.getElementById('p-amount').value);
  if(amount<=0){showAppNotice('Nominal belum diisi','Masukkan nominal pembayaran lebih dari nol.');return}
+ const date=document.getElementById('p-date').value;
+ if(!date){showAppNotice('Tanggal belum diisi','Pilih tanggal pemasukan terlebih dahulu.');return}
  let proof=document.getElementById('p-proof').files[0],proofData='';
  if(proof){
   if(proof.size>1200000){showAppNotice('Bukti pembayaran terlalu besar','Ukuran bukti maksimal 1,2 MB. Silakan kompres gambar terlebih dahulu.');return}
-  try{
-   proofData=await new Promise((res,rej)=>{let r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(proof)});
-  }catch(error){
-   showAppNotice('Bukti tidak terbaca','File bukti pembayaran tidak dapat dibaca. Silakan pilih ulang file tersebut.');
-   return;
-  }
+  try{proofData=await new Promise((res,rej)=>{let r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(proof)});}
+  catch(error){showAppNotice('Bukti tidak terbaca','File bukti pembayaran tidak dapat dibaca. Silakan pilih ulang file tersebut.');return;}
  }
- const common={
-  date:document.getElementById('p-date').value,
-  amount,
-  method:document.getElementById('p-method').value,
-  type:document.getElementById('p-type').value,
-  note:document.getElementById('p-note').value,
-  proof:proofData,
-  proofName:proof?.name||''
- };
+ const common={date,amount,method:document.getElementById('p-method').value,type:selectedType,note:document.getElementById('p-note').value,proof:proofData,proofName:proof?.name||''};
+ if(isNonSPP){
+  const period=date.slice(0,7);
+  const label=selectedType+'\nTanggal: '+formatPaymentDate(date)+'\nNominal: '+formatPaymentRupiah(amount)+'\nPembayaran melalui: '+common.method+'\nKeterangan: '+(common.note||'-');
+  if(!confirm('Simpan pemasukan selain SPP berikut?\n\n'+label))return;
+  db.transactions.push({id:crypto.randomUUID(),studentId:null,period,...common,entryKind:'non-spp'});
+  save();
+  const form=document.getElementById('payment-form');form.reset();resetPaymentStudentRows();setPaymentPeriods([currentPeriod]);
+  document.getElementById('p-date').value=iso(now);syncPaymentDateDisplay();document.getElementById('p-amount').value='';updateAmountWords('p-amount');
+  refresh();showPaymentSuccess();showPage('rekap-keuangan');return;
+ }
  const students=studentIds.map(id=>({id,name:studentName(id)}));
  openPaymentConfirm({students,periods:selectedPeriods,amount,common});
 });
@@ -3222,7 +3241,7 @@ function setupWAReportMonths(){
 }
 function waReportData(){
  const key=document.getElementById('wa-input-month')?.value||'';
- const items=db.transactions.filter(t=>inputMonthKey(t.date)===key)
+ const items=db.transactions.filter(t=>inputMonthKey(t.date)===key&&t.studentId)
   .sort((a,b)=>{
    const sa=db.students.find(x=>x.id===a.studentId)||{};
    const sb=db.students.find(x=>x.id===b.studentId)||{};
@@ -3291,15 +3310,15 @@ async function copyWAReport(){
  }
 }
 
-function renderTransactions(){let q=(document.getElementById('search-trans')?.value||'').toLowerCase(),m=document.getElementById('filter-month')?.value||'',method=document.getElementById('filter-method')?.value||'';let a=db.transactions.filter(t=>studentName(t.studentId).toLowerCase().includes(q)&&(!m||t.period===m)&&(!method||t.method===method)).sort((a,b)=>b.date.localeCompare(a.date));document.getElementById('trans-table').innerHTML=a.map(t=>`<tr><td>${esc(formatPaymentDate(t.date))}</td><td>${esc(studentName(t.studentId))}</td><td>${esc(periodName(t.period))}</td><td>${esc(t.type)}</td><td>${esc(t.method)}</td><td>${rupiah(t.amount)}</td><td>${t.proof?`<button class="btn small secondary" onclick="viewProof('${t.id}')">Lihat</button>`:'-'}</td><td><button class="btn small danger" onclick="deleteTransaction('${t.id}')">Hapus</button></td></tr>`).join('')||'<tr><td colspan="8" class="empty">Belum ada transaksi.</td></tr>'}
+function renderTransactions(){let q=(document.getElementById('search-trans')?.value||'').toLowerCase(),m=document.getElementById('filter-month')?.value||'',method=document.getElementById('filter-method')?.value||'';let a=db.transactions.filter(t=>[t.studentId?studentName(t.studentId):'Pemasukan Non-SPP',t.type||'',t.note||''].join(' ').toLowerCase().includes(q)&&(!m||t.period===m)&&(!method||t.method===method)).sort((a,b)=>b.date.localeCompare(a.date));document.getElementById('trans-table').innerHTML=a.map(t=>`<tr><td>${esc(formatPaymentDate(t.date))}</td><td>${esc(t.studentId?studentName(t.studentId):'Pemasukan Non-SPP')}</td><td>${esc(periodName(t.period))}</td><td>${esc(t.type)}</td><td>${esc(t.method)}</td><td>${rupiah(t.amount)}</td><td>${t.proof?`<button class="btn small secondary" onclick="viewProof('${t.id}')">Lihat</button>`:'-'}</td><td><button class="btn small danger" onclick="deleteTransaction('${t.id}')">Hapus</button></td></tr>`).join('')||'<tr><td colspan="8" class="empty">Belum ada transaksi.</td></tr>'}
 function viewProof(id){let t=db.transactions.find(x=>x.id===id);if(!t?.proof)return;let w=window.open();if(w){if(t.proof.startsWith('data:application/pdf'))w.document.write(`<iframe src="${t.proof}" style="width:100%;height:100vh;border:0"></iframe>`);else w.document.write(`<img src="${t.proof}" style="max-width:100%;height:auto">`)}}
 function deleteTransaction(id){
  const t=db.transactions.find(x=>x.id===id);if(!t)return;
- const detail=`Nama: ${studentName(t.studentId)}\nPeriode: ${periodName(t.period)}\nTanggal: ${formatPaymentDate(t.date)}\nNominal: ${rupiah(t.amount)}\nJenis: ${t.type||'-'}\n\nHapus catatan pembayaran SPP ini? Tindakan ini tidak dapat dibatalkan. Status lunas, tagihan, rekap kelas, laporan, dan total pembayaran akan dihitung ulang dari transaksi yang tersisa.`;
+ const detail=`Nama: ${t.studentId?studentName(t.studentId):'Pemasukan Non-SPP'}\nPeriode: ${periodName(t.period)}\nTanggal: ${formatPaymentDate(t.date)}\nNominal: ${rupiah(t.amount)}\nJenis: ${t.type||'-'}\n\nHapus catatan pemasukan ini? Tindakan ini tidak dapat dibatalkan. Total pemasukan, laporan, dan rekap akan dihitung ulang dari transaksi yang tersisa.`;
  if(!confirm(detail))return;
  db.transactions=db.transactions.filter(x=>x.id!==id);
  save();
- showAppNotice('Riwayat SPP dihapus','Perhitungan pembayaran dan tagihan telah diperbarui berdasarkan transaksi yang tersisa.');
+ showAppNotice('Transaksi pemasukan dihapus','Total pemasukan dan laporan telah diperbarui berdasarkan transaksi yang tersisa.');
 }
 function renderDues(){
  let p=document.getElementById('due-month').value||currentPeriod,cl=document.getElementById('due-class').value||'',q=(document.getElementById('due-search')?.value||'').toLowerCase();
@@ -4157,7 +4176,7 @@ function renderFinancialWhatsAppReport(){
  const periodLabel=periodSelect.options[periodSelect.selectedIndex]?.text||d.p;
  const cashRows=d.typeRows.filter(x=>x.cash||x.count).map(x=>`• ${x.type}: ${rupiah(x.cash)}`).join('\n')||'• Belum ada transaksi';
  const transferRows=d.typeRows.filter(x=>x.transfer||x.count).map(x=>`• ${x.type}: ${rupiah(x.transfer)}`).join('\n')||'• Belum ada transaksi';
- document.getElementById('wa-financial-payment-text').value=`*LAPORAN PEMBAYARAN SPP*\n*Rumah Quran Al-Khansa*\nPeriode: ${periodLabel}\n\n*UANG MASUK — CASH*\n${cashRows}\n*Total Cash: ${rupiah(d.cashTotal)}*\n\n*UANG MASUK — TRANSFER*\n${transferRows}\n*Total Transfer: ${rupiah(d.transferTotal)}*\n\n*TOTAL CASH + TRANSFER: ${rupiah(d.paymentTotal)}*`;
+ document.getElementById('wa-financial-payment-text').value=`*LAPORAN PEMASUKAN SPP & NON-SPP*\n*Rumah Quran Al-Khansa*\nPeriode: ${periodLabel}\n\n*UANG MASUK — CASH*\n${cashRows}\n*Total Cash: ${rupiah(d.cashTotal)}*\n\n*UANG MASUK — TRANSFER*\n${transferRows}\n*Total Transfer: ${rupiah(d.transferTotal)}*\n\n*TOTAL CASH + TRANSFER: ${rupiah(d.paymentTotal)}*`;
  const classText=d.classRows.map(x=>{
   const paid=(x.paidStudents||[]).map((u,i)=>`${i+1}. ${u.student.name} (${rupiah(u.paid)})`).join('\n')||'Belum ada santri yang melunasi.';
   const unpaid=(x.unpaidStudents||[]).map((u,i)=>`${i+1}. ${u.student.name}${u.paid>0?` (sudah masuk ${rupiah(u.paid)}, sisa ${rupiah(Math.max(0,u.fee-u.paid))})`:''}`).join('\n')||'Tidak ada santri yang belum bayar.';
@@ -4226,7 +4245,7 @@ function exportFinancialRecapExcel(){
  const paymentDetails=[
   ['RINCIAN SELURUH TRANSAKSI PEMBAYARAN'],['Periode',period],[],
   ['No','Tanggal Input','Nama Santri','Kelas','Pengajar','Periode Dibayar','Jenis Pembayaran','Pembayaran Via','Nominal','Catatan'],
-  ...d.tx.map((t,i)=>{const st=studentById(t.studentId);return [i+1,formatPaymentDate(t.date),st.name||'Santri tidak ditemukan',st.clas||'-',st.teacher||'-',periodName(t.period||String(t.date||'').slice(0,7)),t.type||'SPP Bulanan',methodOf(t),rp(t.amount),t.note||'-'];}),
+  ...d.tx.map((t,i)=>{const st=studentById(t.studentId);return [i+1,formatPaymentDate(t.date),(t.studentId?st.name||'Santri tidak ditemukan':'Pemasukan Non-SPP'),st.clas||'-',st.teacher||'-',periodName(t.period||String(t.date||'').slice(0,7)),t.type||'SPP Bulanan',methodOf(t),rp(t.amount),t.note||'-'];}),
   [],['','','','','','','','TOTAL PEMBAYARAN',rp(total(d.tx)),'']
  ];
  const classSummary=[
@@ -4341,7 +4360,7 @@ body.dark-mode #page-pengeluaran-tidak-tetap > .panel{background:#30271e;border-
 body.dark-mode #page-pengeluaran-tidak-tetap table tfoot th{background:#573719;color:#ffedd5}
 </style>
 
-</head><body><header class="brand"><h1>RUMAH QURAN AL-KHANSA</h1><div class="muted">Laporan Rekapitulasi Pembayaran dan Pengeluaran</div></header><div class="period">Periode Laporan: ${esc(period)}</div><section><h2>UANG MASUK — PEMBAYARAN SPP</h2><div class="columns"><div class="card cash"><h3>Cash</h3>${d.typeRows.map(x=>`<div class="line"><span>${esc(x.type)}</span><b>${rupiah(x.cash)}</b></div>`).join('')}<div class="line"><b>Total Cash</b><b>${rupiah(d.cashTotal)}</b></div></div><div class="card transfer"><h3>Transfer</h3>${d.typeRows.map(x=>`<div class="line"><span>${esc(x.type)}</span><b>${rupiah(x.transfer)}</b></div>`).join('')}<div class="line"><b>Total Transfer</b><b>${rupiah(d.transferTotal)}</b></div></div></div><div class="grand"><span>Total Cash + Transfer</span><b>${rupiah(d.paymentTotal)}</b></div></section><h2>Rekap SPP Per Kelas</h2><table class="class-recap-table"><thead><tr><th>No</th><th>Kelas</th><th>Jumlah Santri</th><th>Sudah Bayar</th><th>Belum Bayar</th><th class="money">Total SPP</th><th class="money">Cash</th><th class="money">Transfer</th></tr></thead><tbody>${classRows}</tbody><tfoot><tr class="total"><td colspan="2">Total</td><td>${d.classRows.reduce((n,x)=>n+x.studentCount,0)}</td><td>${d.classRows.reduce((n,x)=>n+x.paidCount,0)} (${d.classRows.reduce((n,x)=>n+x.studentCount,0)?(d.classRows.reduce((n,x)=>n+x.paidCount,0)/d.classRows.reduce((n,x)=>n+x.studentCount,0)*100).toFixed(1).replace(/\.0$/,''):'0'}%)</td><td>${d.classRows.reduce((n,x)=>n+x.unpaidCount,0)} (${d.classRows.reduce((n,x)=>n+x.studentCount,0)?(d.classRows.reduce((n,x)=>n+x.unpaidCount,0)/d.classRows.reduce((n,x)=>n+x.studentCount,0)*100).toFixed(1).replace(/\.0$/,''):'0'}%)</td><td class="money">${rupiah(d.classRows.reduce((n,x)=>n+x.total,0))}</td><td class="money cash-pdf">${rupiah(d.classRows.reduce((n,x)=>n+x.cash,0))}</td><td class="money transfer-pdf">${rupiah(d.classRows.reduce((n,x)=>n+x.transfer,0))}</td></tr></tfoot></table><h2>Daftar Santri Sudah dan Belum Bayar</h2>${unpaidHtml}${paymentStatusHtml}<section class="cash-section-print"><h2>REKAP UANG KAS — PENGELUARAN LEMBAGA</h2><h2>Ringkasan Seluruh Pengeluaran</h2><table><thead><tr><th>Jenis Pengeluaran</th><th>Jumlah Transaksi</th><th class="money">Total</th></tr></thead><tbody>${expenseRows}<tr class="total"><td>Total Pengeluaran Tetap + Tidak Tetap</td><td>${d.fixed.length+d.variable.length}</td><td class="money">${rupiah(d.expenseTotal)}</td></tr></tbody></table><h2>Rincian Kategori Pengeluaran Tetap</h2><table><thead><tr><th>Kategori</th><th>Jumlah Transaksi</th><th>Total</th></tr></thead><tbody>${d.fixedBreakdown.categories.map(x=>`<tr><td>${esc(x.name)}</td><td>${x.count}</td><td>${rupiah(x.total)}</td></tr>`).join('')}</tbody></table><table><thead><tr><th>Kategori</th><th>Tanggal</th><th>Keterangan</th><th>Nominal</th></tr></thead><tbody>${d.fixedBreakdown.categories.flatMap(x=>x.transactions.map(t=>`<tr><td>${esc(x.name)}</td><td>${esc(formatPaymentDate(t.date))}</td><td>${esc(t.description||'-')}</td><td>${rupiah(t.amount)}</td></tr>`)).join('')||'<tr><td colspan="4">Belum ada transaksi.</td></tr>'}</tbody></table>${isCashFixedCategoryActive('Listrik')?`<h2>Rincian Pembayaran Listrik</h2><table><thead><tr><th>Nama listrik</th><th>Nomor token</th><th>Jumlah transaksi</th><th class="money">Total pembayaran</th></tr></thead><tbody>${d.fixedBreakdown.electricity.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.token)}</td><td class="center">${x.count}</td><td class="money">${rupiah(x.total)}</td></tr>`).join('')}</tbody><tfoot><tr class="total"><td colspan="2">Total listrik</td><td>${d.fixedBreakdown.electricity.reduce((n,x)=>n+x.count,0)}</td><td class="money">${rupiah(d.fixedBreakdown.electricityTotal)}</td></tr></tfoot></table>`:''}${isCashFixedCategoryActive('Sembako')?`<h2>Rincian Pembelian Sembako</h2><table><thead><tr><th>Nama barang</th><th>Jumlah transaksi</th><th class="money">Total pembelian</th></tr></thead><tbody>${d.fixedBreakdown.groceries.map(x=>`<tr><td>${esc(x.name)}</td><td class="center">${x.count}</td><td class="money">${rupiah(x.total)}</td></tr>`).join('')}</tbody><tfoot><tr class="total"><td>Total sembako</td><td>${d.fixedBreakdown.groceries.reduce((n,x)=>n+x.count,0)}</td><td class="money">${rupiah(d.fixedBreakdown.groceryTotal)}</td></tr></tfoot></table>`:''}<h2>Pengeluaran Tetap Lainnya / Belum Dikategorikan</h2><table><thead><tr><th>Tanggal</th><th>Keterangan</th><th class="money">Nominal</th></tr></thead><tbody>${d.fixedBreakdown.uncategorized.map(t=>`<tr><td>${esc(formatPaymentDate(t.date))}</td><td>${esc(t.description||'-')}</td><td class="money">${rupiah(t.amount)}</td></tr>`).join('')||'<tr><td colspan="3" class="empty">Tidak ada transaksi lainnya.</td></tr>'}</tbody><tfoot><tr class="total"><td colspan="2">Total pengeluaran tetap lainnya</td><td class="money">${rupiah(d.fixedBreakdown.uncategorized.reduce((n,t)=>n+Number(t.amount||0),0))}</td></tr></tfoot></table><h2>Rincian Pengeluaran Tidak Tetap</h2><table><thead><tr><th>No</th><th>Tanggal</th><th>Keterangan</th><th class="money">Nominal</th></tr></thead><tbody>${d.variable.map((t,i)=>`<tr><td class="center">${i+1}</td><td>${esc(formatPaymentDate(t.date))}</td><td>${esc(t.description||'-')}</td><td class="money">${rupiah(t.amount)}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">Tidak ada pengeluaran tidak tetap.</td></tr>'}</tbody><tfoot><tr class="total"><td colspan="3">Total pengeluaran tidak tetap</td><td class="money">${rupiah(d.variableTotal)}</td></tr></tfoot></table><div class="grand"><span>TOTAL SELURUH PENGELUARAN</span><b>${rupiah(d.expenseTotal)}</b></div></section><div class="footer">Dicetak dari Sistem Manajemen Keuangan Rumah Quran Al-Khansa · ${esc(new Date().toLocaleString('id-ID'))}</div><script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script>
+</head><body><header class="brand"><h1>RUMAH QURAN AL-KHANSA</h1><div class="muted">Laporan Rekapitulasi Pembayaran dan Pengeluaran</div></header><div class="period">Periode Laporan: ${esc(period)}</div><section><h2>UANG MASUK — PEMASUKAN SPP & NON-SPP</h2><div class="columns"><div class="card cash"><h3>Cash</h3>${d.typeRows.map(x=>`<div class="line"><span>${esc(x.type)}</span><b>${rupiah(x.cash)}</b></div>`).join('')}<div class="line"><b>Total Cash</b><b>${rupiah(d.cashTotal)}</b></div></div><div class="card transfer"><h3>Transfer</h3>${d.typeRows.map(x=>`<div class="line"><span>${esc(x.type)}</span><b>${rupiah(x.transfer)}</b></div>`).join('')}<div class="line"><b>Total Transfer</b><b>${rupiah(d.transferTotal)}</b></div></div></div><div class="grand"><span>Total Cash + Transfer</span><b>${rupiah(d.paymentTotal)}</b></div></section><h2>Rekap SPP Per Kelas</h2><table class="class-recap-table"><thead><tr><th>No</th><th>Kelas</th><th>Jumlah Santri</th><th>Sudah Bayar</th><th>Belum Bayar</th><th class="money">Total SPP</th><th class="money">Cash</th><th class="money">Transfer</th></tr></thead><tbody>${classRows}</tbody><tfoot><tr class="total"><td colspan="2">Total</td><td>${d.classRows.reduce((n,x)=>n+x.studentCount,0)}</td><td>${d.classRows.reduce((n,x)=>n+x.paidCount,0)} (${d.classRows.reduce((n,x)=>n+x.studentCount,0)?(d.classRows.reduce((n,x)=>n+x.paidCount,0)/d.classRows.reduce((n,x)=>n+x.studentCount,0)*100).toFixed(1).replace(/\.0$/,''):'0'}%)</td><td>${d.classRows.reduce((n,x)=>n+x.unpaidCount,0)} (${d.classRows.reduce((n,x)=>n+x.studentCount,0)?(d.classRows.reduce((n,x)=>n+x.unpaidCount,0)/d.classRows.reduce((n,x)=>n+x.studentCount,0)*100).toFixed(1).replace(/\.0$/,''):'0'}%)</td><td class="money">${rupiah(d.classRows.reduce((n,x)=>n+x.total,0))}</td><td class="money cash-pdf">${rupiah(d.classRows.reduce((n,x)=>n+x.cash,0))}</td><td class="money transfer-pdf">${rupiah(d.classRows.reduce((n,x)=>n+x.transfer,0))}</td></tr></tfoot></table><h2>Daftar Santri Sudah dan Belum Bayar</h2>${unpaidHtml}${paymentStatusHtml}<section class="cash-section-print"><h2>REKAP UANG KAS — PENGELUARAN LEMBAGA</h2><h2>Ringkasan Seluruh Pengeluaran</h2><table><thead><tr><th>Jenis Pengeluaran</th><th>Jumlah Transaksi</th><th class="money">Total</th></tr></thead><tbody>${expenseRows}<tr class="total"><td>Total Pengeluaran Tetap + Tidak Tetap</td><td>${d.fixed.length+d.variable.length}</td><td class="money">${rupiah(d.expenseTotal)}</td></tr></tbody></table><h2>Rincian Kategori Pengeluaran Tetap</h2><table><thead><tr><th>Kategori</th><th>Jumlah Transaksi</th><th>Total</th></tr></thead><tbody>${d.fixedBreakdown.categories.map(x=>`<tr><td>${esc(x.name)}</td><td>${x.count}</td><td>${rupiah(x.total)}</td></tr>`).join('')}</tbody></table><table><thead><tr><th>Kategori</th><th>Tanggal</th><th>Keterangan</th><th>Nominal</th></tr></thead><tbody>${d.fixedBreakdown.categories.flatMap(x=>x.transactions.map(t=>`<tr><td>${esc(x.name)}</td><td>${esc(formatPaymentDate(t.date))}</td><td>${esc(t.description||'-')}</td><td>${rupiah(t.amount)}</td></tr>`)).join('')||'<tr><td colspan="4">Belum ada transaksi.</td></tr>'}</tbody></table>${isCashFixedCategoryActive('Listrik')?`<h2>Rincian Pembayaran Listrik</h2><table><thead><tr><th>Nama listrik</th><th>Nomor token</th><th>Jumlah transaksi</th><th class="money">Total pembayaran</th></tr></thead><tbody>${d.fixedBreakdown.electricity.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.token)}</td><td class="center">${x.count}</td><td class="money">${rupiah(x.total)}</td></tr>`).join('')}</tbody><tfoot><tr class="total"><td colspan="2">Total listrik</td><td>${d.fixedBreakdown.electricity.reduce((n,x)=>n+x.count,0)}</td><td class="money">${rupiah(d.fixedBreakdown.electricityTotal)}</td></tr></tfoot></table>`:''}${isCashFixedCategoryActive('Sembako')?`<h2>Rincian Pembelian Sembako</h2><table><thead><tr><th>Nama barang</th><th>Jumlah transaksi</th><th class="money">Total pembelian</th></tr></thead><tbody>${d.fixedBreakdown.groceries.map(x=>`<tr><td>${esc(x.name)}</td><td class="center">${x.count}</td><td class="money">${rupiah(x.total)}</td></tr>`).join('')}</tbody><tfoot><tr class="total"><td>Total sembako</td><td>${d.fixedBreakdown.groceries.reduce((n,x)=>n+x.count,0)}</td><td class="money">${rupiah(d.fixedBreakdown.groceryTotal)}</td></tr></tfoot></table>`:''}<h2>Pengeluaran Tetap Lainnya / Belum Dikategorikan</h2><table><thead><tr><th>Tanggal</th><th>Keterangan</th><th class="money">Nominal</th></tr></thead><tbody>${d.fixedBreakdown.uncategorized.map(t=>`<tr><td>${esc(formatPaymentDate(t.date))}</td><td>${esc(t.description||'-')}</td><td class="money">${rupiah(t.amount)}</td></tr>`).join('')||'<tr><td colspan="3" class="empty">Tidak ada transaksi lainnya.</td></tr>'}</tbody><tfoot><tr class="total"><td colspan="2">Total pengeluaran tetap lainnya</td><td class="money">${rupiah(d.fixedBreakdown.uncategorized.reduce((n,t)=>n+Number(t.amount||0),0))}</td></tr></tfoot></table><h2>Rincian Pengeluaran Tidak Tetap</h2><table><thead><tr><th>No</th><th>Tanggal</th><th>Keterangan</th><th class="money">Nominal</th></tr></thead><tbody>${d.variable.map((t,i)=>`<tr><td class="center">${i+1}</td><td>${esc(formatPaymentDate(t.date))}</td><td>${esc(t.description||'-')}</td><td class="money">${rupiah(t.amount)}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">Tidak ada pengeluaran tidak tetap.</td></tr>'}</tbody><tfoot><tr class="total"><td colspan="3">Total pengeluaran tidak tetap</td><td class="money">${rupiah(d.variableTotal)}</td></tr></tfoot></table><div class="grand"><span>TOTAL SELURUH PENGELUARAN</span><b>${rupiah(d.expenseTotal)}</b></div></section><div class="footer">Dicetak dari Sistem Manajemen Keuangan Rumah Quran Al-Khansa · ${esc(new Date().toLocaleString('id-ID'))}</div><script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script>
 <style id="financial-cash-transfer-solid-final">
 /* Paksa warna Cash dan Transfer solid pada setiap baris, termasuk zebra stripe dan hover */
 #page-evaluasi table.financial-table tbody tr > td.cash-cell,
@@ -4713,11 +4732,11 @@ function exportCashCSV(){
  ],'laporan-uang-kas-rq-al-khansa.xlsx');
 }
 function exportCSV(){
- const p=document.getElementById('report-month')?.value||'';const tx=db.transactions.filter(t=>!p||t.period===p);const detail=[['LAPORAN PEMBAYARAN SPP RQ AL-KHANSA'],['Periode',p?periodName(p):'Seluruh Periode'],[],['No','Tanggal Input','Nama Santri','Kelas','Pengajar','Periode Dibayar','Jenis Pembayaran','Pembayaran via','Nominal','Catatan'],...tx.map((t,i)=>{const st=db.students.find(x=>x.id===t.studentId)||{};return [i+1,formatPaymentDate(t.date),st.name||'Santri dihapus',st.clas||'',st.teacher||'',periodName(t.period),t.type,t.method,Number(t.amount||0),t.note||'']})];
+ const p=document.getElementById('report-month')?.value||'';const tx=db.transactions.filter(t=>!p||t.period===p);const detail=[['LAPORAN PEMASUKAN RQ AL-KHANSA'],['Periode',p?periodName(p):'Seluruh Periode'],[],['No','Tanggal Input','Nama Santri','Kelas','Pengajar','Periode Dibayar','Jenis Pembayaran','Pembayaran via','Nominal','Catatan'],...tx.map((t,i)=>{const st=db.students.find(x=>x.id===t.studentId)||{};return [i+1,formatPaymentDate(t.date),(t.studentId?st.name||'Santri dihapus':'Pemasukan Non-SPP'),st.clas||'',st.teacher||'',periodName(t.period),t.type,t.method,Number(t.amount||0),t.note||'']})];
  const sum=tx.reduce((n,t)=>n+Number(t.amount||0),0);detail.push([],['','','','','','','','TOTAL PEMBAYARAN',sum,'']);
  const byPeriod={};tx.forEach(t=>{const k=t.period||'Tanpa Periode';byPeriod[k]=(byPeriod[k]||0)+Number(t.amount||0)});
- const recap=[['REKAP PEMBAYARAN SPP PER BULAN'],[],['Periode','Jumlah Transaksi','Total Pembayaran'],...Object.entries(byPeriod).sort((a,b)=>a[0].localeCompare(b[0])).map(([k,v])=>[periodName(k),tx.filter(t=>t.period===k).length,v]),['TOTAL',tx.length,sum]];
- createExcelWorkbook([{name:'Rincian Pembayaran',rows:detail},{name:'Rekap Per Bulan',rows:recap}],`laporan-spp-rq-al-khansa${p?'-'+p:''}.xlsx`);
+ const recap=[['REKAP PEMASUKAN PER BULAN'],[],['Periode','Jumlah Transaksi','Total Pembayaran'],...Object.entries(byPeriod).sort((a,b)=>a[0].localeCompare(b[0])).map(([k,v])=>[periodName(k),tx.filter(t=>t.period===k).length,v]),['TOTAL',tx.length,sum]];
+ createExcelWorkbook([{name:'Rincian Pemasukan',rows:detail},{name:'Rekap Per Bulan',rows:recap}],`laporan-pemasukan-rq-al-khansa${p?'-'+p:''}.xlsx`);
 }
 
 function dashboardExportData(){
@@ -4729,7 +4748,7 @@ function dashboardExportData(){
  {title:'Status Pembayaran SPP',items:['Lunas','Sebagian','Belum Bayar'].map((label,i)=>({label,value:due.filter(x=>x.status===label).length,color:colors[i]}))},
  {title:'Metode Pembayaran SPP',items:[...new Set(tx.map(t=>t.method||'Tidak diketahui'))].map((label,i)=>({label,value:sum(tx.filter(t=>(t.method||'Tidak diketahui')===label),'amount'),color:colors[i%colors.length]}))},
  {title:'SPP Terkumpul dan Tunggakan',items:[{label:'Terkumpul',value:sum(classes,'paid'),color:colors[0]},{label:'Tunggakan',value:sum(classes,'arrears'),color:colors[1]}]},
- {title:'Jenis Pemasukan SPP',items:[...new Set(tx.map(t=>t.type||'Lainnya'))].map((label,i)=>({label,value:sum(tx.filter(t=>(t.type||'Lainnya')===label),'amount'),color:colors[i%colors.length]}))},
+ {title:'Jenis Pemasukan',items:[...new Set(tx.map(t=>t.type||'Lainnya'))].map((label,i)=>({label,value:sum(tx.filter(t=>(t.type||'Lainnya')===label),'amount'),color:colors[i%colors.length]}))},
  {title:'Santri Aktif per Kelas',items:classes.map(x=>({label:x.label,value:x.count,color:x.color}))},
  {title:'Komposisi Kas',items:[{label:'Uang masuk',value:incoming,color:colors[0]},{label:'Uang keluar',value:outgoing,color:colors[1]}]},
  {title:'Jenis Pengeluaran Kas',items:[{label:'Pengeluaran tetap',value:fixed,color:colors[3]},{label:'Pengeluaran tidak tetap',value:variable,color:colors[2]}]},{title:'Kategori Pengeluaran Tetap',items:getFixedExpenseBreakdown(cash.filter(t=>t.direction==='out'&&t.expenseType==='Tetap')).categories.map((x,i)=>({label:x.name,value:x.total,color:colors[i%colors.length]}))},{title:'Kategori Pengeluaran Tetap',items:getFixedExpenseBreakdown(cash.filter(t=>t.direction==='out'&&t.expenseType==='Tetap')).categories.map((x,i)=>({label:x.name,value:x.total,color:colors[i%colors.length]}))}
@@ -4738,7 +4757,7 @@ function dashboardExportData(){
 }
 function exportDashboardExcel(){
  const d=dashboardExportData(),m=v=>'Rp. '+Number(v||0).toLocaleString('id-ID');
- const overview=[['DASHBOARD RUMAH QURAN AL-KHANSA'],['Periode',periodName(d.period)],[],['Indikator','Nilai'],['Santri aktif',d.active.length],['Pemasukan SPP',m(d.tx.reduce((n,t)=>n+Number(t.amount||0),0))],['Transaksi SPP',d.tx.length],['Pemasukan kas',m(d.incoming)],['Pengeluaran kas',m(d.outgoing)],['Surplus / Defisit',m(d.incoming-d.outgoing)],[],['REKAP PER KELAS'],['Kelas','Santri','Tagihan','Terkumpul','Tunggakan'],...d.classes.map(x=>[x.label,x.count,m(x.billed),m(x.paid),m(x.arrears)]),[],['REKAP KATEGORI PENGELUARAN TETAP'],['Kategori','Jumlah Transaksi','Total Pengeluaran'],...getFixedExpenseBreakdown(d.cash.filter(t=>t.direction==='out'&&t.expenseType==='Tetap')).categories.map(x=>[x.name,x.count,m(x.total)])];
+ const overview=[['DASHBOARD RUMAH QURAN AL-KHANSA'],['Periode',periodName(d.period)],[],['Indikator','Nilai'],['Santri aktif',d.active.length],['Total Pemasukan SPP & Non-SPP',m(d.tx.reduce((n,t)=>n+Number(t.amount||0),0))],['Jumlah Transaksi Pemasukan',d.tx.length],['Pemasukan kas',m(d.incoming)],['Pengeluaran kas',m(d.outgoing)],['Surplus / Defisit',m(d.incoming-d.outgoing)],[],['REKAP PER KELAS'],['Kelas','Santri','Tagihan','Terkumpul','Tunggakan'],...d.classes.map(x=>[x.label,x.count,m(x.billed),m(x.paid),m(x.arrears)]),[],['REKAP KATEGORI PENGELUARAN TETAP'],['Kategori','Jumlah Transaksi','Total Pengeluaran'],...getFixedExpenseBreakdown(d.cash.filter(t=>t.direction==='out'&&t.expenseType==='Tetap')).categories.map(x=>[x.name,x.count,m(x.total)])];
  const chart=[['DATA DIAGRAM LINGKARAN DASHBOARD'],['Periode',periodName(d.period)],[],['Diagram','Kategori','Nilai','Persentase','Visual']];
  d.groups.forEach(g=>{chart.push([g.title]);const total=g.items.reduce((n,x)=>n+x.value,0);g.items.forEach(x=>chart.push(['',x.label,x.value,(total?Math.round(x.value/total*100):0)+'%','■'.repeat(total?Math.round(x.value/total*20):0)]));chart.push([])});
  const students=[['RINCIAN SANTRI'],['No','Nama Santri','Kelas','Ustadz / Ustadzah','Tagihan','Dibayar','Sisa','Status'],...d.due.map((x,i)=>[i+1,x.student.name,x.student.clas||'-',x.student.teacher||'-',m(x.fee),m(x.paid),m(x.due),x.status])];
@@ -4785,7 +4804,7 @@ body.dark-mode #page-pengeluaran-tidak-tetap > .panel{background:#30271e;border-
 body.dark-mode #page-pengeluaran-tidak-tetap table tfoot th{background:#573719;color:#ffedd5}
 </style>
 
-</head><body><header><h1>RUMAH QURAN AL-KHANSA</h1><p>Dashboard Administrasi SPP dan Keuangan</p></header><div class="period">Periode ${esc(periodName(d.period))}</div><div class="cards"><div class="stat">Santri Aktif<b>${d.active.length}</b></div><div class="stat">Pemasukan SPP<b>${m(d.tx.reduce((n,t)=>n+Number(t.amount||0),0))}</b></div><div class="stat">Transaksi SPP<b>${d.tx.length}</b></div><div class="stat">Pemasukan Kas<b>${m(d.incoming)}</b></div><div class="stat">Pengeluaran Kas<b>${m(d.outgoing)}</b></div><div class="stat">Surplus / Defisit<b>${m(d.incoming-d.outgoing)}</b></div></div><h3>Diagram Lingkaran Dashboard</h3><div class="piegrid">${pies}</div><h3>Rekap SPP Per Kelas</h3><table><tr><th>Kelas</th><th>Santri</th><th>Tagihan</th><th>Terkumpul</th><th>Tunggakan</th></tr>${cls}</table><h3>Rincian Status Santri</h3><table><tr><th>No</th><th>Nama Santri</th><th>Kelas</th><th>Tagihan</th><th>Dibayar</th><th>Status</th></tr>${stud}</table><h3>Rekap Kategori Pengeluaran Tetap</h3><table><tr><th>Kategori</th><th>Jumlah Transaksi</th><th>Total Pengeluaran</th></tr>${getFixedExpenseBreakdown(d.cash.filter(t=>t.direction==='out'&&t.expenseType==='Tetap')).categories.map(x=>`<tr><td>${esc(x.name)}</td><td>${x.count}</td><td>${m(x.total)}</td></tr>`).join('')}</table><h3>Rincian Kas</h3><table><tr><th>No</th><th>Tanggal</th><th>Keterangan</th><th>Jenis</th><th>Nominal</th></tr>${cash}</table><script>window.onload=()=>setTimeout(()=>window.print(),500);<\\/script></body></html>`);
+</head><body><header><h1>RUMAH QURAN AL-KHANSA</h1><p>Dashboard Administrasi SPP dan Keuangan</p></header><div class="period">Periode ${esc(periodName(d.period))}</div><div class="cards"><div class="stat">Santri Aktif<b>${d.active.length}</b></div><div class="stat">Total Pemasukan<b>${m(d.tx.reduce((n,t)=>n+Number(t.amount||0),0))}</b></div><div class="stat">Jumlah Transaksi Pemasukan<b>${d.tx.length}</b></div><div class="stat">Pemasukan Kas<b>${m(d.incoming)}</b></div><div class="stat">Pengeluaran Kas<b>${m(d.outgoing)}</b></div><div class="stat">Surplus / Defisit<b>${m(d.incoming-d.outgoing)}</b></div></div><h3>Diagram Lingkaran Dashboard</h3><div class="piegrid">${pies}</div><h3>Rekap SPP Per Kelas</h3><table><tr><th>Kelas</th><th>Santri</th><th>Tagihan</th><th>Terkumpul</th><th>Tunggakan</th></tr>${cls}</table><h3>Rincian Status Santri</h3><table><tr><th>No</th><th>Nama Santri</th><th>Kelas</th><th>Tagihan</th><th>Dibayar</th><th>Status</th></tr>${stud}</table><h3>Rekap Kategori Pengeluaran Tetap</h3><table><tr><th>Kategori</th><th>Jumlah Transaksi</th><th>Total Pengeluaran</th></tr>${getFixedExpenseBreakdown(d.cash.filter(t=>t.direction==='out'&&t.expenseType==='Tetap')).categories.map(x=>`<tr><td>${esc(x.name)}</td><td>${x.count}</td><td>${m(x.total)}</td></tr>`).join('')}</table><h3>Rincian Kas</h3><table><tr><th>No</th><th>Tanggal</th><th>Keterangan</th><th>Jenis</th><th>Nominal</th></tr>${cash}</table><script>window.onload=()=>setTimeout(()=>window.print(),500);<\\/script></body></html>`);
  win.document.close();
 }
 
