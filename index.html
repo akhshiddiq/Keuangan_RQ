@@ -1501,6 +1501,25 @@ body.dark-mode #page-laporan-ringkasan-kas-wa .cash-summary-wa-card{background:#
 body.dark-mode #page-laporan-ringkasan-kas-wa .cash-summary-wa-row.final{background:rgba(22,131,79,.15)}
 @media(max-width:520px){#page-laporan-ringkasan-kas-wa .cash-summary-wa-card{padding:14px}#page-laporan-ringkasan-kas-wa .cash-summary-wa-row{font-size:13px;align-items:flex-start}#page-laporan-ringkasan-kas-wa .cash-summary-wa-row strong{white-space:normal}}
 </style>
+
+<style id="cash-category-tabs-mobile-polish-v1">
+.cash-category-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:16px 0 12px;align-items:stretch}
+.cash-category-tab{display:grid;grid-template-columns:minmax(0,1fr) 76px;align-items:stretch;gap:7px;min-width:0;padding:8px;border:1px solid #d7e2e9;border-radius:13px;background:var(--panel,#fff);box-shadow:0 2px 7px rgba(24,48,67,.06)}
+.cash-category-tab button{min-height:48px;border:0;border-radius:9px;padding:10px 11px;font-family:inherit;font-size:14px;font-weight:700;line-height:1.25;cursor:pointer;touch-action:manipulation;transition:background .15s,transform .15s}
+.cash-category-tab button:active{transform:scale(.98)}
+.cash-category-tab .filter-btn{display:flex;align-items:center;justify-content:flex-start;text-align:left;background:#edf3f7;color:#23394d;white-space:normal;overflow-wrap:anywhere}
+.cash-category-tab.active{border-color:#16845b;background:#f0f8f3;box-shadow:0 0 0 1px #16845b inset}
+.cash-category-tab.active .filter-btn{background:#16845b;color:#fff}
+.cash-category-tab .pdf-btn{background:#e4f1eb;color:#14543b;font-size:13px;font-weight:800;white-space:nowrap;border:1px solid #b9d9c8}
+.cash-category-tab .pdf-btn:before{content:'↓ ';font-weight:900}
+body.dark-mode .cash-category-tab{background:#1c2d3a;border-color:#43596b}
+body.dark-mode .cash-category-tab .filter-btn{background:#2b4051;color:#e8f1f7}
+body.dark-mode .cash-category-tab.active{background:#203d35;border-color:#4db58a}
+body.dark-mode .cash-category-tab.active .filter-btn{background:#16845b;color:#fff}
+body.dark-mode .cash-category-tab .pdf-btn{background:#25483b;color:#d8f5e5;border-color:#477b61}
+@media(max-width:600px){.cash-category-tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cash-category-tab{grid-template-columns:minmax(0,1fr);gap:6px;padding:7px}.cash-category-tab button{min-height:46px;padding:9px 7px;font-size:13px}.cash-category-tab .filter-btn{justify-content:center;text-align:center}.cash-category-tab .pdf-btn{min-height:40px;font-size:12px}.cash-category-tab .pdf-btn:before{content:'↓ PDF';margin-right:3px}}
+@media(max-width:360px){.cash-category-tabs{grid-template-columns:1fr}.cash-category-tab{grid-template-columns:minmax(0,1fr) 76px}.cash-category-tab .filter-btn{text-align:left;justify-content:flex-start}}
+</style>
 </head>
 <body>
 <div class="app">
