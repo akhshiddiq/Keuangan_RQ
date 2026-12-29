@@ -3683,12 +3683,80 @@ function renderFinancialRecap(){
  document.getElementById('financial-all-expense-detail-total').textContent=rupiah(d.expenseTotal);
 }
 function exportFinancialRecapExcel(){
- const d=getFinancialRecapData();
- const payment=[['RINGKASAN PEMBAYARAN RQ AL-KHANSA'],['Periode',periodName(d.p)],[],['Jenis Pemasukan','Cash','Transfer','Total','Jumlah Transaksi'],...d.typeRows.map(x=>[x.type,x.cash,x.transfer,x.total,x.count]),['TOTAL PEMBAYARAN',d.cashTotal,d.transferTotal,d.paymentTotal,d.tx.length]];
- const classes=[['REKAP SPP PER KELAS'],['Periode',periodName(d.p)],[],['No','Kelas','Jumlah Santri','Sudah Bayar (jumlah & %)','Belum Bayar (jumlah & %)','Total SPP','Cash','Transfer'],...d.classRows.map((x,i)=>[i+1,x.clas,x.studentCount,`${x.paidCount} (${x.studentCount?(x.paidCount/x.studentCount*100).toFixed(1).replace(/\.0$/,''):'0'}%)`,`${x.unpaidCount} (${x.studentCount?(x.unpaidCount/x.studentCount*100).toFixed(1).replace(/\.0$/,''):'0'}%)`,x.total,x.cash,x.transfer]),['','TOTAL',d.classRows.reduce((n,x)=>n+x.studentCount,0),`${d.classRows.reduce((n,x)=>n+x.paidCount,0)} (${d.classRows.reduce((n,x)=>n+x.studentCount,0)?(d.classRows.reduce((n,x)=>n+x.paidCount,0)/d.classRows.reduce((n,x)=>n+x.studentCount,0)*100).toFixed(1).replace(/\.0$/,''):'0'}%)`,`${d.classRows.reduce((n,x)=>n+x.unpaidCount,0)} (${d.classRows.reduce((n,x)=>n+x.studentCount,0)?(d.classRows.reduce((n,x)=>n+x.unpaidCount,0)/d.classRows.reduce((n,x)=>n+x.studentCount,0)*100).toFixed(1).replace(/\.0$/,''):'0'}%)`,d.classRows.reduce((n,x)=>n+x.total,0),d.classRows.reduce((n,x)=>n+x.cash,0),d.classRows.reduce((n,x)=>n+x.transfer,0)],[],['DAFTAR SANTRI BELUM BAYAR'],...d.classRows.flatMap(x=>[['Kelas',x.clas,'Belum bayar',x.unpaidCount],...x.unpaidStudents.map(u=>['',u.student.name,u.paid>0?'Belum lunas':'Belum bayar',u.paid])])];
- const b=d.fixedBreakdown;
- const expenses=[['LAPORAN PENGELUARAN KAS'],['Periode',periodName(d.p)],[],['Jenis Pengeluaran','Jumlah Transaksi','Total'],['Pengeluaran Tetap',d.fixed.length,d.fixedTotal],['Pengeluaran Tidak Tetap',d.variable.length,d.variableTotal],['TOTAL PENGELUARAN',d.fixed.length+d.variable.length,d.expenseTotal],[],['RINCIAN LISTRIK'],['Nama listrik','Nomor token','Jumlah transaksi','Total'],...b.electricity.map(x=>[x.name,x.token,x.count,x.total]),['TOTAL LISTRIK','',b.electricity.reduce((n,x)=>n+x.count,0),b.electricityTotal],[],['RINCIAN SEMBAKO'],['Nama barang','Jumlah transaksi','Total'],...b.groceries.map(x=>[x.name,x.count,x.total]),['TOTAL SEMBAKO',b.groceries.reduce((n,x)=>n+x.count,0),b.groceryTotal],[],['PENGELUARAN TETAP LAINNYA'],['Tanggal','Keterangan','Nominal'],...b.uncategorized.map(t=>[formatPaymentDate(t.date),t.description||'-',Number(t.amount||0)]),['TOTAL PENGELUARAN TETAP LAINNYA','',b.uncategorized.reduce((n,t)=>n+Number(t.amount||0),0)],[],['RINCIAN PENGELUARAN TIDAK TETAP'],['No','Tanggal','Keterangan','Nominal'],...d.variable.map((t,i)=>[i+1,formatPaymentDate(t.date),t.description||'-',Number(t.amount||0)]),['TOTAL PENGELUARAN TIDAK TETAP',d.variable.length,d.variableTotal]];
- createExcelWorkbook([{name:'Pembayaran Cash Transfer',rows:payment},{name:'SPP Per Kelas',rows:classes},{name:'Pengeluaran Kas',rows:expenses}],`rekapitulasi-keuangan-${d.p}-rq-al-khansa.xlsx`);
+ const d=getFinancialRecapData(),period=periodName(d.p),b=d.fixedBreakdown;
+ const rp=v=>'Rp. '+Math.round(Number(v||0)).toLocaleString('id-ID');
+ const total=(arr,key='amount')=>arr.reduce((n,x)=>n+Number(x?.[key]||0),0);
+ const studentById=id=>(db.students||[]).find(s=>s.id===id)||{};
+ const methodOf=t=>String(t.method||'Cash').toLowerCase()==='transfer'?'Transfer':'Cash';
+ const paymentRows=[
+  ['REKAPITULASI PEMBAYARAN RQ AL-KHANSA'],['Periode',period],[],
+  ['Jenis Pemasukan','Cash','Transfer','Total Pembayaran','Jumlah Transaksi'],
+  ...d.typeRows.map(x=>[x.type,rp(x.cash),rp(x.transfer),rp(x.total),x.count]),
+  ['TOTAL PEMBAYARAN',rp(d.cashTotal),rp(d.transferTotal),rp(d.paymentTotal),d.tx.length]
+ ];
+ const paymentDetails=[
+  ['RINCIAN SELURUH TRANSAKSI PEMBAYARAN'],['Periode',period],[],
+  ['No','Tanggal Input','Nama Santri','Kelas','Pengajar','Periode Dibayar','Jenis Pembayaran','Pembayaran Via','Nominal','Catatan'],
+  ...d.tx.map((t,i)=>{const st=studentById(t.studentId);return [i+1,formatPaymentDate(t.date),st.name||'Santri tidak ditemukan',st.clas||'-',st.teacher||'-',periodName(t.period||String(t.date||'').slice(0,7)),t.type||'SPP Bulanan',methodOf(t),rp(t.amount),t.note||'-'];}),
+  [],['','','','','','','','TOTAL PEMBAYARAN',rp(total(d.tx)),'']
+ ];
+ const classSummary=[
+  ['REKAPITULASI SPP PER KELAS'],['Periode',period],[],
+  ['No','Kelas','Jumlah Santri','Sudah Bayar','Belum Lunas/Belum Bayar','Total SPP Masuk','Cash','Transfer','Jumlah Transaksi'],
+  ...d.classRows.map((x,i)=>[i+1,x.clas,x.studentCount,`${x.paidCount} (${x.studentCount?(x.paidCount/x.studentCount*100).toFixed(1):0}%)`,`${x.unpaidCount} (${x.studentCount?(x.unpaidCount/x.studentCount*100).toFixed(1):0}%)`,rp(x.total),rp(x.cash),rp(x.transfer),x.count]),
+  ['','TOTAL',d.classRows.reduce((n,x)=>n+x.studentCount,0),d.classRows.reduce((n,x)=>n+x.paidCount,0),d.classRows.reduce((n,x)=>n+x.unpaidCount,0),rp(d.classRows.reduce((n,x)=>n+x.total,0)),rp(d.classRows.reduce((n,x)=>n+x.cash,0)),rp(d.classRows.reduce((n,x)=>n+x.transfer,0)),d.classRows.reduce((n,x)=>n+x.count,0)]
+ ];
+ const studentStatus=[['RINCIAN STATUS PEMBAYARAN SPP SETIAP SANTRI'],['Periode',period],[],['No','Kelas','Nama Santri','Pengajar','Tagihan SPP','Sudah Dibayar','Sisa Tagihan','Status','Cash','Transfer']];
+ let studentNo=0;
+ d.classRows.forEach(c=>{
+  [...(c.paidStudents||[]),...(c.unpaidStudents||[])].forEach(u=>{
+   const st=u.student||{},paid=Number(u.paid||0),fee=Number(u.fee??st.fee??0),due=Math.max(0,fee-paid);
+   const tx=(d.tx||[]).filter(t=>t.studentId===st.id&&(t.type||'SPP Bulanan')==='SPP Bulanan');
+   studentStatus.push([++studentNo,c.clas,st.name||'-',st.teacher||'-',rp(fee),rp(paid),rp(due),u.isPaid?'Lunas':(paid>0?'Belum Lunas':'Belum Bayar'),rp(total(tx.filter(t=>methodOf(t)==='Cash'))),rp(total(tx.filter(t=>methodOf(t)==='Transfer')))]);
+  });
+ });
+ studentStatus.push([],['','','','','TOTAL TAGIHAN','', '', '', '', '']);
+ const allOut=(db.cashTransactions||[]).filter(t=>String(t.date||'').slice(0,7)===d.p&&t.direction==='out');
+ const fixedDetails=d.fixed.map((t,i)=>{const c=getCashExpenseClassification(t.description,t);return [i+1,formatPaymentDate(t.date),t.description||'-',c.category||'Lainnya',c.item||c.electricityName||'-',rp(t.amount),t.note||'-'];});
+ const variableDetails=d.variable.map((t,i)=>[i+1,formatPaymentDate(t.date),t.description||'-',rp(t.amount),t.note||'-']);
+ const expenseSummary=[
+  ['REKAPITULASI PENGELUARAN KAS'],['Periode',period],[],
+  ['Jenis Pengeluaran','Jumlah Transaksi','Total Pengeluaran'],
+  ['Pengeluaran Tetap',d.fixed.length,rp(d.fixedTotal)],
+  ['Pengeluaran Tidak Tetap',d.variable.length,rp(d.variableTotal)],
+  ['TOTAL PENGELUARAN',allOut.length,rp(d.expenseTotal)],[],
+  ['RINCIAN KATEGORI PENGELUARAN TETAP'],['Kategori','Jumlah Transaksi','Total'],
+  ['Listrik',b.electricity.reduce((n,x)=>n+x.count,0),rp(b.electricityTotal)],
+  ['Sembako',b.groceries.reduce((n,x)=>n+x.count,0),rp(b.groceryTotal)],
+  ['Tetap Lainnya',b.uncategorized.length,rp(total(b.uncategorized))],
+  ['TOTAL PENGELUARAN TETAP',d.fixed.length,rp(d.fixedTotal)]
+ ];
+ const electricityDetails=[['RINCIAN TRANSAKSI PEMBAYARAN LISTRIK'],['Periode',period],[],['No','Tanggal','Nama Meter','Nomor Token/IDPEL','Keterangan','Nominal']];
+ const groceryDetails=[['RINCIAN TRANSAKSI PEMBELIAN SEMBAKO'],['Periode',period],[],['No','Tanggal','Nama Barang','Keterangan','Nominal']];
+ const fixedOtherDetails=[['RINCIAN PENGELUARAN TETAP LAINNYA'],['Periode',period],[],['No','Tanggal','Keterangan','Kategori','Nominal']];
+ d.fixed.forEach((t,i)=>{
+  const c=getCashExpenseClassification(t.description,t),row=[i+1,formatPaymentDate(t.date),t.description||'-',rp(t.amount)];
+  if(c.category==='Listrik')electricityDetails.push([i+1,formatPaymentDate(t.date),c.electricityName||'-',c.electricityToken||'-',t.description||'-',rp(t.amount)]);
+  else if(c.category==='Sembako')groceryDetails.push([i+1,formatPaymentDate(t.date),c.item||'Lainnya',t.description||'-',rp(t.amount)]);
+  else fixedOtherDetails.push([i+1,formatPaymentDate(t.date),t.description||'-',c.category||'Lainnya',rp(t.amount)]);
+ });
+ electricityDetails.push([],['','','','','TOTAL LISTRIK',rp(b.electricityTotal)]);
+ groceryDetails.push([],['','','','TOTAL SEMBAKO',rp(b.groceryTotal)]);
+ fixedOtherDetails.push([],['','','TOTAL PENGELUARAN TETAP LAINNYA',rp(total(b.uncategorized))]);
+ const variableSheet=[['RINCIAN SELURUH PENGELUARAN TIDAK TETAP'],['Periode',period],[],['No','Tanggal','Keterangan Pengeluaran','Nominal','Catatan'],...variableDetails,[],['','','TOTAL PENGELUARAN TIDAK TETAP',rp(d.variableTotal),'']];
+ const allExpenseSheet=[['DAFTAR SELURUH TRANSAKSI PENGELUARAN KAS'],['Periode',period],[],['No','Tanggal','Jenis Pengeluaran','Kategori','Nama Barang/Meter','Keterangan','Nominal'],...allOut.map((t,i)=>{const c=getCashExpenseClassification(t.description,t);return [i+1,formatPaymentDate(t.date),t.expenseType||'Tidak Tetap',c.category||'Lainnya',c.item||c.electricityName||'-',t.description||'-',rp(t.amount)];}),[],['','','','','','TOTAL PENGELUARAN',rp(d.expenseTotal)]];
+ createExcelWorkbook([
+  {name:'Ringkasan Pembayaran',rows:paymentRows},
+  {name:'Rincian Pembayaran',rows:paymentDetails},
+  {name:'Rekap SPP Per Kelas',rows:classSummary},
+  {name:'Status SPP Santri',rows:studentStatus},
+  {name:'Ringkasan Pengeluaran',rows:expenseSummary},
+  {name:'Semua Pengeluaran',rows:allExpenseSheet},
+  {name:'Rincian Listrik',rows:electricityDetails},
+  {name:'Rincian Sembako',rows:groceryDetails},
+  {name:'Tetap Lainnya',rows:fixedOtherDetails},
+  {name:'Tidak Tetap',rows:variableSheet}
+ ],`rekapitulasi-pembayaran-pengeluaran-${d.p}-rq-al-khansa.xlsx`);
 }
 function exportFinancialRecapPDF(){
  const d=getFinancialRecapData(),period=periodName(d.p);
