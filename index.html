@@ -5141,71 +5141,80 @@ body.dark-mode .cash-expense-accordion summary:hover{background:#263b4c}
 </style>
 
 
-<!-- Menu pintasan mengambang khusus HP -->
+<!-- Menu pintasan mengambang khusus HP: versi stabil -->
 <style id="rq-mobile-shortcut-menu-style">
 #rq-mobile-menu-fab,#rq-mobile-menu-popover{display:none}
 @media(max-width:900px){
- #rq-mobile-menu-fab{display:flex;position:fixed;right:13px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:10020;width:54px;height:54px;border:0;border-radius:16px;align-items:center;justify-content:center;gap:0;background:#17324d;color:#fff;box-shadow:0 5px 18px rgba(10,28,45,.35);font-size:25px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent}
- #rq-mobile-menu-fab:active{transform:scale(.96)}
- #rq-mobile-menu-fab .rq-fab-label{position:absolute;right:62px;white-space:nowrap;background:#17324d;color:#fff;padding:6px 9px;border-radius:8px;font-size:11px;font-weight:700;box-shadow:0 2px 8px #0002}
- #rq-mobile-menu-popover{display:none;position:fixed;right:12px;bottom:calc(82px + env(safe-area-inset-bottom));z-index:10019;width:min(330px,calc(100vw - 24px));max-height:min(68vh,620px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:#fff;color:#203247;border:1px solid #dbe4eb;border-radius:16px;box-shadow:0 12px 38px rgba(10,28,45,.28);padding:12px}
- #rq-mobile-menu-popover.open{display:block;animation:rqMenuIn .16s ease-out}
+ #rq-mobile-menu-fab{display:flex!important;position:fixed!important;right:max(12px,env(safe-area-inset-right,0px))!important;top:50%!important;bottom:auto!important;transform:translateY(-50%)!important;z-index:2147483000!important;width:64px!important;height:64px!important;min-width:64px!important;min-height:64px!important;padding:0!important;border:0!important;border-radius:15px!important;align-items:center!important;justify-content:center!important;background:#17324d!important;color:#fff!important;box-shadow:0 5px 18px rgba(10,28,45,.38)!important;font:800 14px/1 Inter,system-ui,Arial,sans-serif!important;letter-spacing:.2px!important;cursor:pointer!important;touch-action:manipulation!important;-webkit-tap-highlight-color:transparent}
+ #rq-mobile-menu-fab:active{transform:translateY(-50%) scale(.96)!important}
+ #rq-mobile-menu-popover{display:none!important;position:fixed!important;right:calc(max(12px,env(safe-area-inset-right,0px)) + 74px)!important;top:50%!important;bottom:auto!important;transform:translateY(-50%)!important;z-index:2147482999!important;width:min(330px,calc(100vw - 102px))!important;max-height:calc(100dvh - 36px)!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-y!important;background:#fff!important;color:#203247!important;border:1px solid #dbe4eb!important;border-radius:16px!important;box-shadow:0 12px 38px rgba(10,28,45,.32)!important;padding:12px!important;box-sizing:border-box!important}
+ #rq-mobile-menu-popover.open{display:block!important}
  #rq-mobile-menu-popover .rq-menu-head{position:sticky;top:-12px;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 3px 11px;margin:-12px -2px 8px;background:#fff;border-bottom:1px solid #e6edf2;font-weight:800;color:#17324d}
- #rq-mobile-menu-popover .rq-menu-close{border:0;background:#eef3f6;color:#17324d;border-radius:9px;width:34px;height:34px;font-size:19px;cursor:pointer}
+ #rq-mobile-menu-popover .rq-menu-close{border:0;background:#eef3f6;color:#17324d;border-radius:9px;width:36px;height:36px;font-size:20px;cursor:pointer;touch-action:manipulation}
  #rq-mobile-menu-popover .rq-menu-section{margin:8px 0 12px}
  #rq-mobile-menu-popover .rq-menu-section-title{font-size:10px;font-weight:900;letter-spacing:1px;color:#738497;padding:5px 7px}
  #rq-mobile-menu-popover .rq-menu-group-title{font-size:12px;font-weight:800;color:#16877b;padding:8px 8px 4px}
- #rq-mobile-menu-popover button.rq-menu-item{display:flex;align-items:center;gap:9px;width:100%;min-height:41px;margin:3px 0;padding:9px 10px;border:0;border-radius:9px;background:#f3f7f9;color:#203247;text-align:left;font:600 12px/1.35 Inter,system-ui,Arial,sans-serif;cursor:pointer}
+ #rq-mobile-menu-popover button.rq-menu-item{display:flex;align-items:center;gap:9px;width:100%;min-height:43px;margin:3px 0;padding:9px 10px;border:0;border-radius:9px;background:#f3f7f9;color:#203247;text-align:left;font:600 12px/1.35 Inter,system-ui,Arial,sans-serif;cursor:pointer;touch-action:manipulation}
  #rq-mobile-menu-popover button.rq-menu-item:active,#rq-mobile-menu-popover button.rq-menu-item.active{background:#e2f1ee;color:#116b61}
  #rq-mobile-menu-popover .rq-menu-item-icon{width:20px;flex:0 0 20px;text-align:center;font-size:15px}
 }
-@keyframes rqMenuIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 @media(min-width:901px){#rq-mobile-menu-fab,#rq-mobile-menu-popover{display:none!important}}
 @media print{#rq-mobile-menu-fab,#rq-mobile-menu-popover{display:none!important}}
 </style>
-<button type="button" id="rq-mobile-menu-fab" aria-label="Buka pintasan semua menu" aria-expanded="false" aria-controls="rq-mobile-menu-popover"><span aria-hidden="true">▦</span><span class="rq-fab-label">Menu</span></button>
+<button type="button" id="rq-mobile-menu-fab" aria-label="Buka pintasan semua menu" aria-expanded="false" aria-controls="rq-mobile-menu-popover"><span>MENU</span></button>
 <div id="rq-mobile-menu-popover" role="dialog" aria-label="Pintasan semua menu" aria-hidden="true">
  <div class="rq-menu-head"><span>SEMUA MENU</span><button type="button" class="rq-menu-close" id="rq-mobile-menu-close" aria-label="Tutup menu">×</button></div>
  <div id="rq-mobile-menu-items"></div>
 </div>
 <script id="rq-mobile-shortcut-menu-script">
 (function(){
- const fab=document.getElementById('rq-mobile-menu-fab');
- const pop=document.getElementById('rq-mobile-menu-popover');
- const holder=document.getElementById('rq-mobile-menu-items');
- if(!fab||!pop||!holder)return;
- const close=()=>{pop.classList.remove('open');pop.setAttribute('aria-hidden','true');fab.setAttribute('aria-expanded','false');fab.innerHTML='<span aria-hidden="true">▦</span><span class="rq-fab-label">Menu</span>';};
- const open=()=>{pop.classList.add('open');pop.setAttribute('aria-hidden','false');fab.setAttribute('aria-expanded','true');fab.innerHTML='<span aria-hidden="true">×</span><span class="rq-fab-label">Tutup Menu</span>';};
- function addItem(parent,source){
-  const page=source.dataset.page;if(!page)return;
-  const b=document.createElement('button');b.type='button';b.className='rq-menu-item';b.dataset.page=page;
-  const ico=source.querySelector('.ico');
-  const icon=document.createElement('span');icon.className='rq-menu-item-icon';icon.textContent=ico?ico.textContent.trim():'›';
-  const label=document.createElement('span');label.textContent=source.textContent.replace(ico?ico.textContent:'','').trim();
-  b.append(icon,label);b.addEventListener('click',()=>{if(typeof window.showPage==='function')window.showPage(page);close();});parent.appendChild(b);
- }
- function buildMenu(){
-  holder.innerHTML='';
-  document.querySelectorAll('.sidebar .nav-section').forEach(section=>{
-   const sectionBox=document.createElement('div');sectionBox.className='rq-menu-section';
-   const heading=document.createElement('div');heading.className='rq-menu-section-title';heading.textContent=section.querySelector('.nav-section-toggle')?.textContent.replace('▾','').trim()||'MENU';sectionBox.appendChild(heading);
-   section.querySelectorAll('.nav').forEach(nav=>{
-    nav.querySelectorAll(':scope > button[data-page]').forEach(item=>addItem(sectionBox,item));
-    nav.querySelectorAll(':scope > .nav-group').forEach(group=>{
-     const title=document.createElement('div');title.className='rq-menu-group-title';title.textContent=group.querySelector('.nav-group-toggle')?.textContent.replace('▾','').trim()||'Menu';sectionBox.appendChild(title);
-     group.querySelectorAll('.nav-submenu button[data-page]').forEach(item=>addItem(sectionBox,item));
+ 'use strict';
+ function init(){
+  const fab=document.getElementById('rq-mobile-menu-fab');
+  const pop=document.getElementById('rq-mobile-menu-popover');
+  const holder=document.getElementById('rq-mobile-menu-items');
+  const closeBtn=document.getElementById('rq-mobile-menu-close');
+  if(!fab||!pop||!holder)return;
+  if(fab.dataset.rqBound==='1')return;
+  fab.dataset.rqBound='1';
+  const isMobile=()=>window.matchMedia('(max-width: 900px)').matches;
+  function close(){pop.classList.remove('open');pop.setAttribute('aria-hidden','true');fab.setAttribute('aria-expanded','false');}
+  function addItem(parent,source){
+   const page=source.dataset.page;if(!page)return;
+   const b=document.createElement('button');b.type='button';b.className='rq-menu-item';b.dataset.page=page;
+   const ico=source.querySelector('.ico');
+   const icon=document.createElement('span');icon.className='rq-menu-item-icon';icon.textContent=ico?ico.textContent.trim():'›';
+   const label=document.createElement('span');label.textContent=source.textContent.replace(ico?ico.textContent:'','').replace(/[▾⌄]/g,'').trim();
+   b.append(icon,label);parent.appendChild(b);
+  }
+  function buildMenu(){
+   holder.innerHTML='';
+   const sections=document.querySelectorAll('.sidebar .nav-section');
+   sections.forEach(section=>{
+    const sectionBox=document.createElement('div');sectionBox.className='rq-menu-section';
+    const heading=document.createElement('div');heading.className='rq-menu-section-title';heading.textContent=section.querySelector('.nav-section-toggle')?.textContent.replace(/[▾⌄]/g,'').trim()||'MENU';sectionBox.appendChild(heading);
+    section.querySelectorAll('.nav').forEach(nav=>{
+     nav.querySelectorAll(':scope > button[data-page]').forEach(item=>addItem(sectionBox,item));
+     nav.querySelectorAll(':scope > .nav-group').forEach(group=>{
+      const items=group.querySelectorAll('.nav-submenu button[data-page]');
+      if(!items.length)return;
+      const title=document.createElement('div');title.className='rq-menu-group-title';title.textContent=group.querySelector('.nav-group-toggle')?.textContent.replace(/[▾⌄]/g,'').trim()||'Menu';sectionBox.appendChild(title);
+      items.forEach(item=>addItem(sectionBox,item));
+     });
     });
+    if(sectionBox.querySelector('.rq-menu-item'))holder.appendChild(sectionBox);
    });
-   if(sectionBox.querySelector('.rq-menu-item'))holder.appendChild(sectionBox);
-  });
+  }
+  function open(){if(!isMobile())return;buildMenu();pop.classList.add('open');pop.setAttribute('aria-hidden','false');fab.setAttribute('aria-expanded','true');}
+  fab.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();if(pop.classList.contains('open'))close();else open();});
+  closeBtn?.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();close();});
+  holder.addEventListener('click',function(e){const item=e.target.closest('button[data-page]');if(!item)return;const page=item.dataset.page;close();if(typeof window.showPage==='function')window.showPage(page);});
+  document.addEventListener('pointerdown',function(e){if(!pop.classList.contains('open'))return;if(pop.contains(e.target)||fab.contains(e.target))return;close();},{passive:true});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
+  window.addEventListener('resize',()=>{if(!isMobile())close();});
+  window.addEventListener('orientationchange',()=>{if(!isMobile())close();});
  }
- buildMenu();
- fab.addEventListener('click',()=>pop.classList.contains('open')?close():open());
- document.getElementById('rq-mobile-menu-close')?.addEventListener('click',close);
- document.addEventListener('click',e=>{if(!pop.classList.contains('open'))return;if(pop.contains(e.target)||fab.contains(e.target))return;close();});
- document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
- document.querySelectorAll('.sidebar .nav button[data-page]').forEach(b=>b.addEventListener('click',close));
- window.addEventListener('resize',()=>{if(window.innerWidth>900)close();});
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
 </script>
 
